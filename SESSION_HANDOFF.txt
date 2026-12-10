@@ -87,29 +87,38 @@ Geoapify rotation: user replaced the key in ignored `config/services.local.json`
 3.067 km road route/157 points, and 20 nearby places. The value is not included in the
 validation report or source. Backend remained disabled during this check.
 
-Production Firestore inspection on 2026-12-10 found an active `cloud.firestore` release
-created at 12:48Z. Its ruleset does not match the current local `firestore.rules`.
+Pre-deployment Firestore inspection on 2026-12-10 found an active `cloud.firestore` release
+created at 12:48Z. Its ruleset did not match the current local `firestore.rules`.
 The saved production rules are the Firestore default deny-all rules (8 lines), so they
 do not expose or modify existing data. The read-only index check returned 0 deployed
 indexes; both review indexes in the source are missing.
 The first index read failed because the inspector sent an unsupported `pageSize`; this
 was fixed by removing that parameter. The inspector now also saves the active ruleset
 to the ignored file `build/charge-r-production-firestore.rules` for a local diff.
-Rerun `npm run inspect:firestore-release` from the user's authenticated Terminal before
-considering any rules/index deployment. No cloud resources were changed.
+That was a pre-deployment snapshot. The user later reported successfully deploying
+the scoped Firestore rules and indexes from their authenticated Terminal. A post-deploy
+inspection from this agent environment failed due network restrictions, so the active
+rules match and index readiness still need a read-only check from the user's Terminal.
 
-Release config: `config/services.release.local.json` was staged locally from the user's
+Release config: `config/services.release.local.json` was prepared locally from the user's
 rotated Geoapify config, with `CHARGER_BACKEND_ENABLED=true`. It is mode 0600 and ignored
-by Git. Do not build or ship with it until production rules/indexes are deliberately
-published and the deployed state is rechecked. `config/services.local.json` stays
-backend-disabled for development.
+by Git. `config/services.local.json` stays backend-disabled for development.
 
-Deployment attempt: scoped `firebase deploy --only firestore:rules,firestore:indexes`
-was authorized by the user but failed before deployment while the CLI tried to call
-`serviceusage.googleapis.com` from this agent environment. No rules/indexes or other
-cloud resources were changed. The user should run the same scoped command in their
-normal authenticated Terminal; after success, reinspect the production release/indexes,
-then create the GitHub backup and build the release archive as requested.
+Deployment: scoped `firebase deploy --only firestore:rules,firestore:indexes` failed
+from this agent environment due network restrictions. The user then ran the equivalent
+scoped deployment in their normal Terminal and supplied the successful output. No
+functions or hosting resources were deployed. Post-deploy read-only inspection remains
+pending because this environment cannot reach the Firebase Rules API.
+
+GitHub backup: commit `5dfb207` (`Prepare Charge-R live release`) was pushed to `main`
+on `origin` (`CanTurhan/Charge-R`). It includes the app changes and release checks;
+local service key files remain ignored.
+
+iOS release build: `flutter build ipa --release --no-codesign --no-pub
+--dart-define-from-file=config/services.release.local.json` failed during Xcode work
+because the disk ran out of space. Generated Charge-R build caches were removed to
+recover space; the prior 457 MB archive was preserved. About 1.8 GB was free afterward,
+which may still be insufficient for a clean archive. No new IPA was produced or uploaded.
 
 The user-run rules test is complete. The current ignored backend validation report in
 this agent environment is stale and reflects expired CLI credentials; rely on the
@@ -117,17 +126,16 @@ successful user-supplied 12:48 backend read rather than that report. Never reque
 passwords or tokens. Source hash covers rules, indexes, moderation config and tests.
 
 NEXT
-1. Inspect current production Firestore rules/indexes and ensure no existing user data
-   would be broken. If safe, deploy only `firestore:rules,firestore:indexes` to charge-r;
-   do not use generic `firebase deploy` because it includes the legacy functions target.
-2. Enable CHARGER_BACKEND_ENABLED only in the release configuration after rules are
-   ready. Build and validate a new iOS archive with the rotated key and backend enabled.
+1. Run `npm run inspect:firestore-release` from the user's authenticated Terminal.
+   Confirm `localSourceMatches: true` and that both required indexes report `READY`.
+2. Free several GB of disk space, then rerun the no-code-sign release IPA build with
+   `config/services.release.local.json`. Validate archive metadata and backend flag.
 3. On a real device, verify registration/email verification, review create/edit/delete,
    moderation rejection, vehicle sync, account deletion, map/routing and location denial.
 4. Flutter tests (51/51), analyze, generated moderation checks, offline Firestore
-   compiler/vectors and the 10 emulator authorization tests passed on 2026-12-09.
-   Re-run them after any source change. No commit, push, deployment or App Store
-   submission has yet been made.
+   compiler/vectors and the 10 emulator authorization tests passed before the docs-only
+   update. GitHub backup is pushed at `5dfb207`. No IPA upload or App Store submission
+   has happened.
 
 LIMITS
 Range model excludes live traffic/elevation/verified battery health. Station live

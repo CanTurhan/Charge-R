@@ -104,31 +104,32 @@ seçilir. Gerçek sonuçlar ve kalan işler: `SESSION_HANDOFF.txt`.
   ve emulator testlerini çalıştırır. Bu ajan ortamındaki daha sonraki kontrol,
   kullanıcının Terminal oturumundan bağımsız olarak süresi geçmiş CLI kimlik bilgisi
   nedeniyle başarısız oldu.
-- Henüz canlı Firestore kuralları/indeksleri yayımlanmadı ve uygulama backend bayrağı
-  kapalı. Yayından önce onaylı üretim kuralları ve indeksleri yayımlanmalı, sonra
-  `CHARGER_BACKEND_ENABLED=true` ile sürüm derlenmeli ve gerçek cihazda üyelik,
-  e-posta doğrulama, yorum, düzenleme, silme ve hesap silme akışları doğrulanmalı.
+- Kullanıcı 2026-12-10 tarihinde yalnızca Firestore kuralları ve indekslerini
+  başarıyla yayımladığını bildirdi. Ajan ortamındaki ağ kısıtı nedeniyle dağıtım
+  sonrası salt okunur doğrulama henüz alınamadı; `npm run inspect:firestore-release`
+  ile yerel kuralların eşleştiğini ve iki indeksin `READY` olduğunu doğrulayın.
+  Release ayarı `CHARGER_BACKEND_ENABLED=true` içerir; gerçek cihaz akışları ve
+  yeni iOS arşivi tamamlanmadan yayın hazır sayılmaz.
 - Geoapify anahtarı yenilendi ve canlı kontrol edildi; değeri yalnızca yok sayılan
   `config/services.local.json` dosyasındadır. Yeni bir rotasyon gerekirse anahtarı
   sohbete veya Git'e eklemeyin.
 - Üretim Firestore durumunu salt okunur incelemek ve aktif kuralları Git dışındaki
   `build/charge-r-production-firestore.rules` dosyasına almak için
   `npm run inspect:firestore-release` çalıştırın. Bu kontrol dağıtım yapmaz.
-- 2026-12-10 incelemesinde üretimde varsayılan `deny all` kuralı vardı ve indeks yoktu;
-  uygulamanın istediği iki yorum indeksi eksik. Yerel testli kurallar ve
-  `firestore.indexes.json` hazır. Yerel kurallar; profil, üyelik, moderasyon ve yorum
-  yetkilerini ekliyor.
+- Dağıtım öncesi 2026-12-10 incelemesinde üretimde varsayılan `deny all` kuralı vardı
+  ve indeks yoktu; uygulamanın istediği iki yorum indeksi eksikti. Yerel testli
+  kurallar ve `firestore.indexes.json` hazır. Yerel kurallar; profil, üyelik,
+  moderasyon ve yorum yetkilerini ekliyor.
 - `config/services.release.local.json` bu çalışma alanında Git dışı olarak hazırlandı;
   yeni Geoapify anahtarını içerir ve backend'i açar. Üretim Firestore kuralları ve
   indeksleri yayımlanıp doğrulanmadan bu yapılandırmayla derleme yapmayın.
-- Yalnızca onaylı kurallar ve indeksleri yayımlamak için kapsamlı komut:
+- Yalnızca onaylı kurallar ve indeksleri yayımlamak için kullanılan kapsamlı komut:
   `firebase deploy --only firestore:rules,firestore:indexes --project charge-r`.
-  Bu ajan ortamından yapılan dağıtım denemesi `serviceusage.googleapis.com` ağ
-  isteğinde durdu; hiçbir bulut kaynağı değişmedi. Normal, oturum açılmış Terminal'de
-  aynı kapsamlı komutu çalıştırıp başarılı olunca `npm run inspect:firestore-release`
-  ile kuralların eşleştiğini ve iki indeksin oluştuğunu doğrulayın.
+- Ajan ortamındaki dağıtım denemesi `serviceusage.googleapis.com` ağ isteğinde
+  durmuştu. Kullanıcı daha sonra normal Terminal'de bu scoped deploy'u başarıyla
+  tamamladığını bildirdi. Dağıtım sonrası doğrulamayı yine normal Terminal'de yapın.
 - Genel `firebase deploy` kullanmayın; `firebase.json` eski functions hedefini de
-  koruyor. Herhangi bir canlı dağıtım bu çalışma oturumunda yapılmadı.
+  koruyor.
 - Hesap/doğrulama/silme, cihaz konumu, yol/istasyon verileri ve reddedilen
   yorumların yayınlanmadığı akışı gerçek cihazda kontrol etme.
 
