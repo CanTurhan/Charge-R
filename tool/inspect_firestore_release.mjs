@@ -8,6 +8,13 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const project = 'charge-r';
 const result = { project, readOnly: true, rules: {}, indexes: {} };
+const normalizeIndexFields = fields => fields
+  // Firestore's API adds an implicit __name__ field to deployed composite indexes.
+  // It is not declared in firestore.indexes.json and does not make the source index missing.
+  .filter(({ fieldPath }) => fieldPath !== '__name__')
+  .map(({ fieldPath, order, arrayConfig }) => ({
+    fieldPath, ...(order ? { order } : {}), ...(arrayConfig ? { arrayConfig } : {}),
+  }));
 try {
   const binary = (process.env.PATH ?? '').split(path.delimiter)
     .map(dir => path.join(dir, 'firebase')).find(candidate => fs.existsSync(candidate));
@@ -59,17 +66,13 @@ try {
     collectionGroup: index.name.split('/collectionGroups/')[1]?.split('/indexes/')[0] ?? '',
     queryScope: index.queryScope,
     state: index.state,
-    fields: (index.fields ?? []).map(({ fieldPath, order, arrayConfig }) => ({
-      fieldPath, ...(order ? { order } : {}), ...(arrayConfig ? { arrayConfig } : {}),
-    })),
+    fields: normalizeIndexFields(index.fields ?? []),
   }));
   const local = JSON.parse(fs.readFileSync(path.join(root, 'firestore.indexes.json'), 'utf8'))
     .indexes.map(index => ({
       collectionGroup: index.collectionGroup,
       queryScope: index.queryScope,
-      fields: index.fields.map(({ fieldPath, order, arrayConfig }) => ({
-        fieldPath, ...(order ? { order } : {}), ...(arrayConfig ? { arrayConfig } : {}),
-      })),
+      fields: normalizeIndexFields(index.fields),
     }));
   const missing = local.filter(expected => !deployed.some(actual =>
     actual.collectionGroup === expected.collectionGroup
