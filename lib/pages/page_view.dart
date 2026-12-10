@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 
 import 'stations_view.dart';
 import 'calculate_view.dart';
@@ -19,32 +18,15 @@ class _AppPageViewState extends State<AppPageView> {
   int _index = 0;
 
   // 🔴 SIRA: Stations, Calculate, Questions, Profile
-  final _pages = const [
-    StationsView(),
-    CalculateView(),
-    RoutePlannerView(),
-    ProfileView(),
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _requestLocationOnFirstLaunch();
+  void _select(int index) {
+    setState(() => _index = index);
+    _controller.jumpToPage(index);
   }
 
-  Future<void> _requestLocationOnFirstLaunch() async {
-    // 1️⃣ Location service açık mı?
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) return;
-
-    // 2️⃣ Permission durumu
-    LocationPermission permission = await Geolocator.checkPermission();
-
-    // 3️⃣ Daha önce sorulmadıysa sor
-    if (permission == LocationPermission.denied) {
-      await Geolocator.requestPermission();
-    }
-    // deniedForever ise zorlamıyoruz
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -53,7 +35,12 @@ class _AppPageViewState extends State<AppPageView> {
       body: PageView(
         controller: _controller,
         physics: const NeverScrollableScrollPhysics(),
-        children: _pages,
+        children: [
+          const StationsView(),
+          const CalculateView(),
+          RoutePlannerView(onOpenProfile: () => _select(3)),
+          const ProfileView(),
+        ],
       ),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
@@ -61,10 +48,7 @@ class _AppPageViewState extends State<AppPageView> {
         selectedItemColor: AppColors.accent,
         unselectedItemColor: Colors.white70,
         currentIndex: _index,
-        onTap: (i) {
-          setState(() => _index = i);
-          _controller.jumpToPage(i);
-        },
+        onTap: _select,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.ev_station),

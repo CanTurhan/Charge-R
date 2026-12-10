@@ -1,0 +1,189 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function verified() {
+      return request.auth != null && request.auth.token.get('email_verified', false) == true
+        && !exists(/databases/$(database)/documents/moderationBans/$(request.auth.uid));
+    }
+    function moderator() { return request.auth != null && request.auth.token.get('moderator', false) == true; }
+    function validPlace(id) { return id.size() <= 1204 && id.matches('^(ocm_[0-9]+|geo_[a-zA-Z0-9_-]+)$'); }
+    // BEGIN GENERATED MODERATION
+    function normalizedText(s) {
+      return s.replace('İ', 'i').replace('I', 'i').lower()
+        .replace("İ", "i")
+        .replace("I", "i")
+        .replace("ı", "i")
+        .replace("à", "a")
+        .replace("À", "a")
+        .replace("á", "a")
+        .replace("Á", "a")
+        .replace("â", "a")
+        .replace("Â", "a")
+        .replace("ã", "a")
+        .replace("Ã", "a")
+        .replace("ä", "a")
+        .replace("Ä", "a")
+        .replace("å", "a")
+        .replace("Å", "a")
+        .replace("ā", "a")
+        .replace("Ā", "a")
+        .replace("ă", "a")
+        .replace("Ă", "a")
+        .replace("ą", "a")
+        .replace("Ą", "a")
+        .replace("ç", "c")
+        .replace("Ç", "c")
+        .replace("ć", "c")
+        .replace("Ć", "c")
+        .replace("č", "c")
+        .replace("Č", "c")
+        .replace("è", "e")
+        .replace("È", "e")
+        .replace("é", "e")
+        .replace("É", "e")
+        .replace("ê", "e")
+        .replace("Ê", "e")
+        .replace("ë", "e")
+        .replace("Ë", "e")
+        .replace("ē", "e")
+        .replace("Ē", "e")
+        .replace("ę", "e")
+        .replace("Ę", "e")
+        .replace("ě", "e")
+        .replace("Ě", "e")
+        .replace("ğ", "g")
+        .replace("Ğ", "g")
+        .replace("ĝ", "g")
+        .replace("Ĝ", "g")
+        .replace("ì", "i")
+        .replace("Ì", "i")
+        .replace("í", "i")
+        .replace("Í", "i")
+        .replace("î", "i")
+        .replace("Î", "i")
+        .replace("ï", "i")
+        .replace("Ï", "i")
+        .replace("ī", "i")
+        .replace("Ī", "i")
+        .replace("ò", "o")
+        .replace("Ò", "o")
+        .replace("ó", "o")
+        .replace("Ó", "o")
+        .replace("ô", "o")
+        .replace("Ô", "o")
+        .replace("õ", "o")
+        .replace("Õ", "o")
+        .replace("ö", "o")
+        .replace("Ö", "o")
+        .replace("ø", "o")
+        .replace("Ø", "o")
+        .replace("ō", "o")
+        .replace("Ō", "o")
+        .replace("ş", "s")
+        .replace("Ş", "s")
+        .replace("š", "s")
+        .replace("Š", "s")
+        .replace("ś", "s")
+        .replace("Ś", "s")
+        .replace("ù", "u")
+        .replace("Ù", "u")
+        .replace("ú", "u")
+        .replace("Ú", "u")
+        .replace("û", "u")
+        .replace("Û", "u")
+        .replace("ü", "u")
+        .replace("Ü", "u")
+        .replace("ū", "u")
+        .replace("Ū", "u")
+        .replace("ý", "y")
+        .replace("Ý", "y")
+        .replace("ÿ", "y")
+        .replace("Ÿ", "y")
+        .replace("ź", "z")
+        .replace("Ź", "z")
+        .replace("ż", "z")
+        .replace("Ż", "z")
+        .replace("ž", "z")
+        .replace("Ž", "z")
+        .replace("️", '');
+    }
+    function cleanText(s, maximum) {
+      let normalized = normalizedText(s);
+      return s is string && s.size() > 0 && s.size() <= maximum
+        && normalized.matches('(?s).*[^\\s].*')
+        && normalized.matches('^[a-z0-9\\s\\p{P}\\p{S}]+$')
+        && !normalized.matches("(?s).*(^|[^a-z0-9])([a@4][^a-z0-9]*p[^a-z0-9]*[t7][^a-z0-9]*[a@4][^a-z0-9]*l|[s$5][^a-z0-9]*[a@4][^a-z0-9]*l[^a-z0-9]*[a@4][^a-z0-9]*k|g[^a-z0-9]*[e3][^a-z0-9]*r[^a-z0-9]*[i1!][^a-z0-9]*z[^a-z0-9]*[e3][^a-z0-9]*k[^a-z0-9]*[a@4][^a-z0-9]*l[^a-z0-9]*[i1!]|[o0][^a-z0-9]*r[^a-z0-9]*[o0][^a-z0-9]*[s$5][^a-z0-9]*p[^a-z0-9]*[uv]|p[^a-z0-9]*[i1!][^a-z0-9]*c)(?:s|es|ed|ing|er|ers|ish|y|ty|ic|ler|lar|sin|siniz|lik|luk|ca|ce|larin|lerin|inin|im|in|dir|tir|mi|misin|misiniz|lugu|ligin|ligi|lari|leri)*([^a-z0-9]|$).*")
+        && !normalized.matches("(?s).*(^|[^a-z0-9])([s$5][^a-z0-9]*[i1!][^a-z0-9]*k[^a-z0-9]*[t7][^a-z0-9]*[i1!][^a-z0-9]*r|[s$5][^a-z0-9]*[i1!][^a-z0-9]*k[^a-z0-9]*[e3][^a-z0-9]*y[^a-z0-9]*[i1!][^a-z0-9]*m|[s$5][^a-z0-9]*[i1!][^a-z0-9]*k[^a-z0-9]*[e3][^a-z0-9]*r[^a-z0-9]*[i1!][^a-z0-9]*m|[a@4][^a-z0-9]*m[^a-z0-9]*k|[a@4][^a-z0-9]*m[^a-z0-9]*q)(?:s|es|ed|ing|er|ers|ish|y|ty|ic|ler|lar|sin|siniz|lik|luk|ca|ce|larin|lerin|inin|im|in|dir|tir|mi|misin|misiniz|lugu|ligin|ligi|lari|leri)*([^a-z0-9]|$).*")
+        && !normalized.matches("(?s).*(^|[^a-z0-9])(p[^a-z0-9]*[e3][^a-z0-9]*z[^a-z0-9]*[e3][^a-z0-9]*v[^a-z0-9]*[e3][^a-z0-9]*n[^a-z0-9]*k|y[^a-z0-9]*[a@4][^a-z0-9]*r[^a-z0-9]*r[^a-z0-9]*[a@4][^a-z0-9]*k|g[^a-z0-9]*[a@4][^a-z0-9]*v[^a-z0-9]*[a@4][^a-z0-9]*[t7]|f[^a-z0-9]*[uv][^a-z0-9]*c[^a-z0-9]*k|[s$5][^a-z0-9]*h[^a-z0-9]*[i1!][^a-z0-9]*[t7])(?:s|es|ed|ing|er|ers|ish|y|ty|ic|ler|lar|sin|siniz|lik|luk|ca|ce|larin|lerin|inin|im|in|dir|tir|mi|misin|misiniz|lugu|ligin|ligi|lari|leri)*([^a-z0-9]|$).*")
+        && !normalized.matches("(?s).*(^|[^a-z0-9])(b[^a-z0-9]*[i1!][^a-z0-9]*[t7][^a-z0-9]*c[^a-z0-9]*h|[a@4][^a-z0-9]*[s$5][^a-z0-9]*[s$5][^a-z0-9]*h[^a-z0-9]*[o0][^a-z0-9]*l[^a-z0-9]*[e3]|b[^a-z0-9]*[a@4][^a-z0-9]*[s$5][^a-z0-9]*[t7][^a-z0-9]*[a@4][^a-z0-9]*r[^a-z0-9]*d|c[^a-z0-9]*[uv][^a-z0-9]*n[^a-z0-9]*[t7]|[i1!][^a-z0-9]*d[^a-z0-9]*[i1!][^a-z0-9]*[o0][^a-z0-9]*[t7])(?:s|es|ed|ing|er|ers|ish|y|ty|ic|ler|lar|sin|siniz|lik|luk|ca|ce|larin|lerin|inin|im|in|dir|tir|mi|misin|misiniz|lugu|ligin|ligi|lari|leri)*([^a-z0-9]|$).*")
+        && !normalized.matches("(?s).*(^|[^a-z0-9])(m[^a-z0-9]*[o0][^a-z0-9]*r[^a-z0-9]*[o0][^a-z0-9]*n|d[^a-z0-9]*[uv][^a-z0-9]*m[^a-z0-9]*b[^a-z0-9]*[a@4][^a-z0-9]*[s$5][^a-z0-9]*[s$5]|[s$5][^a-z0-9]*[t7][^a-z0-9]*[uv][^a-z0-9]*p[^a-z0-9]*[i1!][^a-z0-9]*d|[a@4][^a-z0-9]*h[^a-z0-9]*m[^a-z0-9]*[a@4][^a-z0-9]*k|d[^a-z0-9]*[a@4][^a-z0-9]*n[^a-z0-9]*g[^a-z0-9]*[a@4][^a-z0-9]*l[^a-z0-9]*[a@4][^a-z0-9]*k)(?:s|es|ed|ing|er|ers|ish|y|ty|ic|ler|lar|sin|siniz|lik|luk|ca|ce|larin|lerin|inin|im|in|dir|tir|mi|misin|misiniz|lugu|ligin|ligi|lari|leri)*([^a-z0-9]|$).*");
+    }
+    // END GENERATED MODERATION
+    function validVehicle(v) {
+      return v is map && v.keys().hasOnly(['brand','model','version','year','mileageKm'])
+        && v.brand is string && v.brand.size() > 0 && v.brand.size() <= 80
+        && v.model is string && v.model.size() > 0 && v.model.size() <= 100
+        && v.version is string && v.version.size() <= 100
+        && v.year is int && v.year >= 1980 && v.year <= request.time.year()
+        && v.mileageKm is int && v.mileageKm >= 0 && v.mileageKm <= 2000000;
+    }
+    match /users/{uid} {
+      allow read: if owner(uid);
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['vehicle'])
+        && validVehicle(request.resource.data.vehicle);
+      allow delete: if owner(uid);
+      match /blocks/{blockedUid} {
+        allow read, delete: if owner(uid);
+        allow create: if owner(uid) && blockedUid != uid
+          && request.resource.data.keys().hasOnly(['createdAt','displayName'])
+          && cleanText(request.resource.data.displayName, 36)
+          && request.resource.data.createdAt == request.time;
+      }
+      match /reports/{reportId} {
+        allow read: if owner(uid) || moderator();
+        allow create: if owner(uid) && verified()
+          && request.resource.data.keys().hasOnly(['placeId','authorId','reason','createdAt'])
+          && validPlace(request.resource.data.placeId)
+          && request.resource.data.authorId is string
+          && request.resource.data.authorId != uid
+          && request.resource.data.reason in ['offensive','spam','incorrect','other']
+          && request.resource.data.createdAt == request.time
+          && exists(/databases/$(database)/documents/places/$(request.resource.data.placeId)/reviews/$(request.resource.data.authorId));
+        allow delete: if owner(uid) || moderator();
+      }
+    }
+    match /places/{placeId}/reviews/{uid} {
+      allow get: if owner(uid) || resource.data.status == 'published';
+      allow list: if resource.data.status == 'published';
+      function validReview() {
+        return owner(uid) && verified() && validPlace(placeId)
+        && request.resource.data.keys().hasOnly(['authorId','displayName','rating','text','status','moderationVersion','createdAt','updatedAt'])
+        && request.resource.data.authorId == uid
+        && cleanText(request.resource.data.displayName, 36)
+        && request.resource.data.displayName.size() >= 2
+        && cleanText(request.resource.data.text, 1000)
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.status == 'published'
+        && request.resource.data.moderationVersion == 1
+        && request.resource.data.updatedAt == request.time;
+      }
+      allow create: if validReview() && request.resource.data.createdAt == request.time;
+      allow update: if validReview() && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if owner(uid) || moderator();
+    }
+    // Account deletion locates only this member's published reviews using a
+    // collection-group query, then deletes each through the author rule above.
+    match /{parent=**}/reviews/{reviewId} {
+      allow list: if request.auth != null
+        && resource.data.authorId == request.auth.uid
+        && resource.data.status == 'published';
+    }
+    match /moderationBans/{uid} {
+      allow read, write: if moderator();
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

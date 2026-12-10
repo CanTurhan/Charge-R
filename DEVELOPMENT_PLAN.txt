@@ -1,0 +1,98 @@
+Charge-R — Phase 1 inspection and staged development plan
+Date: 2026-12-03
+
+Current scope amendment — 2026-12-09
+The user's later instructions authorize functional additions for membership,
+saved-vehicle journey estimates, charging stations, nearby restaurant/fast-food/
+coffee/mall discovery, map panning and TR/EN reviews/ratings with profanity rejection.
+These supersede the older premium-review sequence below: reviews are free for
+verified members. Keep four tabs and the existing visual language. No paid activation.
+Aim for free tiers while measuring actual usage; 1,000 registered users does not
+guarantee provider capacity. Existing source must be preserved.
+
+Implementation is in the working tree at 1.0.0+3. Actual validation, unfinished live
+access and native-build results are in SESSION_HANDOFF.txt. The inspection below is
+historical baseline. README.md now documents the current network/data behavior.
+
+Preservation requirements
+Existing cyan palette (#7DF9FF), backgrounds (#0B0C0E, #14161A), Inter family setting,
+26/20/14/12 typography, existing icons/assets, four-tab navigation and widget layouts
+are authoritative. No screen redesign or file deletion. Visual changes require approval.
+Keep com.can.charger, development team GC8Z24R23C and Firebase project charge-r.
+
+Baseline and backup
+Flutter 3.44.2 stable / Dart 3.12.2. pubspec version 1.0.0+2.
+Git snapshot: refs/backup/charge-r-pre-development-20261203
+Snapshot commit: 7b5c042db3da0cb01999238c7761c39ed9510873
+Verified full-history bundle: ../charge-r-pre-development-20261203.bundle
+Pre-existing uncommitted iOS change (objectVersion 60 -> 54) preserved.
+No untracked source files existed before development. Ignored build outputs are not in bundle.
+
+Architecture and existing features (source inspection, not device verification)
+lib/app, pages, components, theme, models, services, utils, data retained.
+StatefulWidget/setState; no reason to introduce another state library yet.
+Stations, Calculate, Route, Profile tabs. flutter_map, geolocator, url_launcher,
+http, shared_preferences. FMButton and FMTextField shared widgets; fm_card.dart empty.
+32 vehicle records / 10 brands in local JSON; provenance not verified.
+Range calculation includes speed, climate, temperature and heuristic degradation.
+Saved local vehicle profile, nearby station discovery and external navigation exist.
+
+Firebase/iOS findings
+GoogleService-Info.plist exists, included in Xcode resources, PROJECT_ID and BUNDLE_ID
+match expected project/app. Firebase core dependency exists but main does not initialize it.
+Firebase Auth/Firestore packages and implementations absent. Console provider state is not verified.
+iOS location descriptions exist. Runner target bundle/team match brief.
+Signing certificates, provisioning validity and distribution capability were not verified.
+GoogleService plist lacks REVERSED_CLIENT_ID; Google sign-in setup needs verification.
+Backend references unimported setGlobalOptions; AI endpoint lacks explicit auth/rate guard.
+No deployment or billing changes performed.
+
+Missing/problem areas
+Route UI uses constant 420 km, ignores saved vehicle and current SOC.
+Stations are sampled on a straight line, not actual route geometry; detours/legs unverified.
+Distance service silently substitutes straight-line distance on failure.
+Edited address can retain old coordinates; asynchronous completion guards incomplete.
+Calculate can apply saved vehicle degradation to a different manually selected vehicle.
+Android main manifest lacks internet/location permission declarations.
+README contains merge markers and offline/privacy statements inconsistent with networking.
+No authentication, sync, favorites, manual stations, reviews, purchase verification,
+ads, localization, Learn screens or charging calculator UI yet.
+
+Initial implementation completed
+Added standalone services/charging_calculator.dart, no UI changes or new dependencies.
+Validates finite inputs, SOC ordering/range, positive battery/powers, efficiency (0,1], price >= 0.
+Calculates battery/grid energy, cost, ideal constant-power duration limited by station/vehicle.
+Power inputs are grid-side kW; efficiency converts to battery power; taper is not modeled.
+Added six unit tests. Analyzer excludes generated build/** only.
+
+Validation
+Initial flutter analyze: generated Swift Package sources caused 13,852 findings.
+After excluding build/**: 12 existing findings (1 warning, 11 infos), no analyzer errors.
+Analyzer still exits nonzero; it is not a clean pass. Existing findings not suppressed.
+Initial flutter test: no test directory. After addition: all six tests passed.
+No simulator, iOS build, authentication, backend or live service tests performed.
+
+Development sequence
+1. Reliability without layout changes: profile refresh, coordinate invalidation, asynchronous
+   guards, validated range/journey calculations, provider failures and backend compilation.
+2. Route provider abstraction and real geometry/leg reachability, SOC and connector checks;
+   tests with injected data. Review public provider policies before live integrations.
+3. Existing-style new auth/onboarding screens and localization; present concrete visual edits
+   to existing screens for approval before integration. Keep current bottom navigation.
+4. Auth + Firestore private data sync/rules; emulator tests and offline cache migration.
+5. Stations metadata, details, favorites/manual stations and real facilities matching.
+6. Charging UI, Learn and route results using current design; no fabricated data.
+7. Store purchase adapters, server-verified entitlements/rules, then premium reviews and ads.
+8. Offline/regression tests, iOS build, sandbox purchases, device validation and release.
+Run flutter analyze and flutter test after each stage; report remaining failures honestly.
+
+External configuration needed later
+Firebase Console: verify existing Auth providers, authorized domains, Firestore existence,
+region and production rules before enabling integrations; preserve Spark unless approved.
+Apple Developer: verify existing App ID capabilities for Apple sign-in; preserve signing.
+Google: verify iOS OAuth client/URL scheme using actual configuration, no invented IDs.
+App Store Connect: actual monthly/yearly products and subscription group, agreements and
+sandbox setup; localized prices fetched from store. No production premium reviews until
+trusted verification exists. Billing-required verification hosting needs explicit approval.
+Ad network: choose provider and test IDs before SDK integration; no production ad requests.
+UI decision: five tabs/new Home from brief conflict with existing layout and remain pending.

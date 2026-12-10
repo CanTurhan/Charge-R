@@ -33,12 +33,12 @@ class FMButton extends StatelessWidget {
               colors: [Color(0xFF1C1F25), Color(0xFF101216)],
             ),
             border: Border.all(
-              color: AppColors.accentSoft.withOpacity(0.6),
+              color: AppColors.accentSoft.withValues(alpha: 0.6),
               width: 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.accent.withOpacity(0.25),
+                color: AppColors.accent.withValues(alpha: 0.25),
                 blurRadius: 18,
                 spreadRadius: 0,
               ),

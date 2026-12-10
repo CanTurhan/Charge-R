@@ -1,165 +1,209 @@
 import 'dart:math';
 import 'package:latlong2/latlong.dart';
-
+import '../models/journey_conditions.dart';
+import '../models/road_route.dart';
+import '../models/user_vehicle_profile.dart';
 import 'directions_service.dart';
 import 'open_charge_map_service.dart';
 
 class PlannedStop {
+  const PlannedStop({
+    required this.station,
+    required this.arrivalPercent,
+    required this.departPercent,
+    required this.legDistanceKm,
+  });
   final OcmStation station;
+  final double arrivalPercent;
   final int departPercent;
-
-  PlannedStop({required this.station, required this.departPercent});
+  final double legDistanceKm;
 }
 
 class RoutePlanResult {
-  final bool ok;
-  final String? message;
-
-  final double totalDistanceKm;
-  final int requestedStops;
-  final int requiredStopsMin;
-  final int arrivalPercentTarget;
-  final List<PlannedStop> stops;
-
   const RoutePlanResult({
     required this.ok,
-    required this.totalDistanceKm,
+    required this.route,
+    required this.fullRangeKm,
+    required this.initialRangeKm,
     required this.requestedStops,
     required this.requiredStopsMin,
     required this.arrivalPercentTarget,
+    required this.estimatedArrivalPercent,
     required this.stops,
+    required this.corridorStations,
     this.message,
   });
+  final bool ok;
+  final String? message;
+  final RoadRoute route;
+  final double fullRangeKm, initialRangeKm, estimatedArrivalPercent;
+  final int requestedStops, requiredStopsMin, arrivalPercentTarget;
+  final List<PlannedStop> stops;
+  final List<OcmStation> corridorStations;
+  double get totalDistanceKm => route.distanceKm;
+  double get estimatedRemainingRangeKm =>
+      max(0, fullRangeKm * estimatedArrivalPercent / 100);
 }
 
 class RoutePlannerService {
-  /// bacak km → gereken çıkış SOC %
-  static int _requiredDepartPercent({
-    required double legKm,
-    required double fullRangeKm,
-    required int arrivalTargetPercent,
-  }) {
-    final usagePercent = (legKm / fullRangeKm) * 100;
-    final needed = usagePercent + arrivalTargetPercent;
-    return min(100, needed.ceil());
-  }
+  RoutePlannerService({
+    RoadRouteProvider? directions,
+    ChargingStationProvider? stations,
+  }) : _directions = directions ?? DirectionsService(),
+       _stations = stations ?? OpenChargeMapProvider();
+  final RoadRouteProvider _directions;
+  final ChargingStationProvider _stations;
 
-  static int _minStops({
-    required double totalKm,
-    required double fullRangeKm,
-    required int arrivalTarget,
-  }) {
-    final usable = max(1, 100 - arrivalTarget);
-    final maxLegKm = fullRangeKm * (usable / 100);
-
-    if (maxLegKm <= 0) return 999;
-
-    final legs = (totalKm / maxLegKm).ceil();
-    return max(0, legs - 1);
-  }
-
-  static Future<RoutePlanResult> plan({
+  Future<RoutePlanResult> plan({
     required LatLng start,
     required LatLng destination,
     required int stopsRequested,
-    required int arrivalPercentTarget,
-    required double vehicleFullRangeKm,
+    required UserVehicleProfile profile,
+    required JourneyConditions conditions,
   }) async {
-    if (vehicleFullRangeKm <= 0) {
-      return const RoutePlanResult(
-        ok: false,
-        totalDistanceKm: 0,
-        requestedStops: 0,
-        requiredStopsMin: 0,
-        arrivalPercentTarget: 0,
-        stops: [],
-        message: 'Vehicle range invalid',
+    if (stopsRequested < 0 || stopsRequested > 8) {
+      throw ArgumentError('Choose 0–8 charging stops.');
+    }
+    final full = conditions.fullRangeKm(profile);
+    final road = await _directions.route([start, destination]);
+    final reserve = conditions.minimumArrivalPercent;
+    final firstCapacity =
+        full * max(0, conditions.currentChargePercent - reserve) / 100;
+    final nextCapacity = full * (100 - reserve) / 100;
+    final minimum = max(
+      0,
+      ((road.distanceKm - firstCapacity) / nextCapacity).ceil(),
+    );
+    final directArrival =
+        conditions.currentChargePercent - road.distanceKm / full * 100;
+    RoutePlanResult result(
+      bool ok,
+      String? message, {
+      RoadRoute? route,
+      List<PlannedStop> stops = const [],
+      List<OcmStation> stations = const [],
+      double? arrival,
+    }) => RoutePlanResult(
+      ok: ok,
+      route: route ?? road,
+      fullRangeKm: full,
+      initialRangeKm: full * conditions.currentChargePercent / 100,
+      requestedStops: stopsRequested,
+      requiredStopsMin: minimum,
+      arrivalPercentTarget: reserve.round(),
+      estimatedArrivalPercent: arrival ?? directArrival,
+      stops: List.unmodifiable(stops),
+      corridorStations: List.unmodifiable(stations),
+      message: message,
+    );
+    if (stopsRequested < minimum) {
+      return result(
+        false,
+        'Energy estimate requires at least $minimum charging stop(s).',
       );
     }
-
-    final totalKm = await DirectionsService.getRouteDistanceKm(
-      start,
-      destination,
-    );
-
-    final minStops = _minStops(
-      totalKm: totalKm,
-      fullRangeKm: vehicleFullRangeKm,
-      arrivalTarget: arrivalPercentTarget,
-    );
-
-    if (stopsRequested < minStops) {
-      return RoutePlanResult(
-        ok: false,
-        totalDistanceKm: totalKm,
-        requestedStops: stopsRequested,
-        requiredStopsMin: minStops,
-        arrivalPercentTarget: arrivalPercentTarget,
-        stops: const [],
-        message: 'Minimum required stops: $minStops',
-      );
-    }
-
-    final legs = stopsRequested + 1;
-    final legKm = totalKm / legs;
-
-    final List<PlannedStop> stops = [];
-    final usedIds = <int>{};
-
-    for (int i = 1; i <= stopsRequested; i++) {
-      final t = i / legs;
-      final sample = LatLng(
-        start.latitude + (destination.latitude - start.latitude) * t,
-        start.longitude + (destination.longitude - start.longitude) * t,
-      );
-
-      final stations = await OpenChargeMapService.fetchNearby(
-        lat: sample.latitude,
-        lng: sample.longitude,
-        distanceKm: 25,
-        maxResults: 20,
-      );
-
-      OcmStation? chosen;
-      for (final s in stations) {
-        if (!usedIds.contains(s.id)) {
-          chosen = s;
-          break;
-        }
+    final discovered = <int, OcmStation>{};
+    // At most five corridor samples, with bounded additional stop lookups.
+    // Samples follow the road geometry, not a line between the addresses.
+    final sampleCount = min(5, max(1, (road.distanceKm / 100).ceil()));
+    for (var i = 0; i < sampleCount; i++) {
+      final point = road.pointAtFraction((i + 0.5) / sampleCount);
+      for (final s in await _stations.nearby(point, radiusKm: 15)) {
+        discovered[s.id] = s;
       }
-
-      if (chosen == null) {
-        return RoutePlanResult(
-          ok: false,
-          totalDistanceKm: totalKm,
-          requestedStops: stopsRequested,
-          requiredStopsMin: minStops,
-          arrivalPercentTarget: arrivalPercentTarget,
-          stops: stops,
-          message: 'Charging station not found on route',
+    }
+    if (stopsRequested == 0) {
+      return result(true, null, stations: discovered.values.toList());
+    }
+    final chosen = <OcmStation>[];
+    final firstWeight = max(0.01, conditions.currentChargePercent - reserve);
+    final laterWeight = 100 - reserve;
+    final totalWeight = firstWeight + laterWeight * stopsRequested;
+    const distance = Distance();
+    for (var i = 0; i < stopsRequested; i++) {
+      final sample = road.pointAtFraction(
+        (firstWeight + laterWeight * i) / totalWeight,
+      );
+      // Only one extra search if the bounded corridor sample has no candidate.
+      var candidates = discovered.values
+          .where((s) => !chosen.any((c) => c.id == s.id))
+          .toList();
+      if (candidates.isEmpty) {
+        for (final s in await _stations.nearby(sample, radiusKm: 15)) {
+          discovered[s.id] = s;
+        }
+        candidates = discovered.values
+            .where((s) => !chosen.any((c) => c.id == s.id))
+            .toList();
+      }
+      if (candidates.isEmpty) {
+        return result(
+          false,
+          'No charging station was found for this plan.',
+          stations: discovered.values.toList(),
         );
       }
-
-      usedIds.add(chosen.id);
-
-      final nextArrival = (i == stopsRequested) ? arrivalPercentTarget : 10;
-
-      final depart = _requiredDepartPercent(
-        legKm: legKm,
-        fullRangeKm: vehicleFullRangeKm,
-        arrivalTargetPercent: nextArrival,
+      candidates.sort(
+        (a, b) =>
+            distance(sample, a.point).compareTo(distance(sample, b.point)),
       );
-
-      stops.add(PlannedStop(station: chosen, departPercent: depart));
+      chosen.add(candidates.first);
     }
-
-    return RoutePlanResult(
-      ok: true,
-      totalDistanceKm: totalKm,
-      requestedStops: stopsRequested,
-      requiredStopsMin: minStops,
-      arrivalPercentTarget: arrivalPercentTarget,
-      stops: stops,
-    );
+    // Road legs through the actual stations include access roads and detours.
+    final routed = await _directions.route([
+      start,
+      ...chosen.map((s) => s.point),
+      destination,
+    ]);
+    final stops = <PlannedStop>[];
+    var charge = conditions.currentChargePercent;
+    for (var leg = 0; leg < routed.legDistancesKm.length; leg++) {
+      final km = routed.legDistancesKm[leg];
+      final arrival = charge - km / full * 100;
+      if (arrival < reserve - 0.001) {
+        return result(
+          false,
+          'A charging leg exceeds the estimated battery range. Try more stops or a different station.',
+          route: routed,
+          stops: stops,
+          stations: discovered.values.toList(),
+          arrival: arrival,
+        );
+      }
+      if (leg < chosen.length) {
+        final needed = (routed.legDistancesKm[leg + 1] / full * 100 + reserve)
+            .ceil();
+        if (needed > 100) {
+          return result(
+            false,
+            'The next road leg cannot be reached with one charge.',
+            route: routed,
+            stops: stops,
+            stations: discovered.values.toList(),
+            arrival: arrival,
+          );
+        }
+        final departure = max(arrival.ceil(), needed);
+        stops.add(
+          PlannedStop(
+            station: chosen[leg],
+            arrivalPercent: arrival,
+            departPercent: departure,
+            legDistanceKm: km,
+          ),
+        );
+        charge = departure.toDouble();
+      } else {
+        return result(
+          true,
+          null,
+          route: routed,
+          stops: stops,
+          stations: discovered.values.toList(),
+          arrival: arrival,
+        );
+      }
+    }
+    throw StateError('Route has no final leg');
   }
 }

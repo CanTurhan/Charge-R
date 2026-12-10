@@ -8,6 +8,7 @@ class VehicleData {
   static List<VehicleModel> _vehicles = [];
 
   static Future<void> load() async {
+    if (_vehicles.isNotEmpty) return;
     final raw = await rootBundle.loadString('assets/vehicles.json');
     final List decoded = jsonDecode(raw);
     _vehicles = decoded.map((e) => VehicleModel.fromJson(e)).toList();

@@ -1,0 +1,138 @@
+Charge-R working session — 2026-12-09
+Workspace: /Users/canturhan/CodingSpace/charge_r
+Version 1.0.0+3; bundle com.can.charger; Apple team GC8Z24R23C; Firebase charge-r.
+
+USER SCOPE
+Membership; saved-vehicle two-point road-range estimates from SOC/speed/temperature/
+mode/climate/reserve; chargers and nearby restaurants, fast food, coffee and malls;
+pan-to-explore; TR/EN ratings/reviews with automatic profanity rejection.
+Free services during initial growth toward 1,000 users. No paid activation.
+Existing four tabs/palette/assets retained. User authorized API key setup and supplied
+a Geoapify key; it is now in ignored config/services.local.json with mode 0600.
+Never reproduce the key in responses, committed files or logs.
+
+PRESERVATION
+No commits, pushes, backend deployments or App Store submissions made.
+Baseline backup: ../charge-r-pre-development-20261203.bundle and
+refs/backup/charge-r-pre-development-20261203.
+Dirty-state backup: ../charge-r-session-start-20261208.zip.
+Pre-existing analysis_options.yaml, iOS objectVersion 54, charging calculator and
+its six tests retained. No source file deleted. README's old merge conflict markers
+and incorrect fully-offline/no-data claims were replaced with current documentation.
+Only generated caches/native intermediates from this session were removed to free
+disk space; verified archives and original project sources were preserved.
+
+IMPLEMENTED
+See README.md, CHANGELOG.md and source. Backend remains off in the current app build
+until production rules are deployed and a release configuration enables it. No paid
+functions/AI moderation API used.
+Real road geometry/leg checks replace invented fallback distance. Profile/address
+changes invalidate old results; guest/account caches are isolated. Reviews require
+verified email, server original-text validation, strict schema and confirmed commits.
+TR/EN dictionary is shared/generated for Dart and Firestore; not semantic AI.
+Report/block/support/account deletion flows included. Account deletion has a scoped
+collection-group read rule to find only the member's own published reviews.
+
+ACTUAL VALIDATION
+- flutter test --no-pub: all 51 tests passed (no skipped tests).
+  Includes actual map drag queries, duplicate station titles, 320px/2x text, profile
+  isolation, road detours/SOC, TR/EN filter and rejected-comment UI.
+- flutter analyze --no-pub: clean after all Dart edits, including live-check helper.
+- npm run check:moderation: passed, shared generated policy matches.
+- npm run check:rules:offline: rules compiled; 22 server RE2 cases passed after
+  latest collection-group rule. This does not test document authorization/transactions.
+- node --check firebase/test/reviews.test.mjs: passed.
+- Firestore emulator authorization tests were run by the user in their normal Terminal
+  after the Turkish Unicode rule fix: all 10/10 passed. This covers clean TR/EN review
+  publication, profanity/evasion rejection, forged author/rating rejection, edit/delete,
+  profile privacy, reports/blocks, banned users and account-deletion queries. Expected
+  PERMISSION_DENIED emulator logs correspond to negative security assertions.
+- Explicit live provider check through the actual Dart services passed: geocode
+  1 result; real road 3.067 km / 157 points / 1 leg; 20 nearby places. Only three
+  small sample requests made, no live user data. Evidence build/charge-r-services-validation.json.
+- iOS unsigned archive check passed: build/ios/archive/Runner.xcarchive (478.9MB),
+  version 1.0.0, build 3, minimum iOS15.0, bundle com.can.charger. No signed IPA/export/upload.
+  Evidence build/charge-r-native-validation.json.
+- Further unsigned archive WITH local service defines also passed in 176.4s.
+  Generated defines match the local key; current archive retains backendEnabled=false.
+  Native metadata evidence now describes the configured archive. No native process
+  remains running. Generated intermediates were cleaned after preserving this archive.
+
+NATIVE FIXES
+1. Raised app/Pods minimum deployment target to iOS15 for current Firebase SDKs.
+2. Fixed ten duplicate symbols: stale SwiftPM firebase_core3.15.2 was linked together
+   with CocoaPods5.2.0. Removed stale Xcode SwiftPM references/pre-action; pubspec
+   pins this project to CocoaPods only. Global Flutter configuration unchanged.
+   Documented temporary resolver choice using official Flutter project-config docs.
+
+LIVE BACKEND STATUS
+User's read-only `npm run check:backend` output on 2026-12-09 confirmed billing disabled,
+Firestore Native Standard in eur3, Email/Password enabled and password required. The
+user later ran the Firestore emulator authorization suite successfully (10/10).
+CHARGER_BACKEND_ENABLED remains false in the current app build, and no production
+rules/indexes have been deployed. A later read attempt inside this agent environment
+failed because its Firebase CLI credentials were expired; that does not invalidate the
+user's earlier Terminal result. Do not ask the user to reauthenticate without new evidence.
+No live account, comment, verification mail or deployment was created in this session.
+Browser control is unavailable; macOS desktop service connections also fail.
+
+FIREBASE CONFIGURATION (2026-12-09)
+User created the default Firestore Native Standard database in eur3 and enabled
+Email/Password with password required. A user-run read-only check confirmed billing
+disabled and these Auth/Firestore settings. The database region is fixed. No billing
+plan or production settings were changed by this agent.
+
+Geoapify rotation: user replaced the key in ignored `config/services.local.json` on
+2026-12-10. The live provider check passed with the new local value: 1 geocoding result,
+3.067 km road route/157 points, and 20 nearby places. The value is not included in the
+validation report or source. Backend remained disabled during this check.
+
+Production Firestore inspection on 2026-12-10 found an active `cloud.firestore` release
+created at 12:48Z. Its ruleset does not match the current local `firestore.rules`.
+The saved production rules are the Firestore default deny-all rules (8 lines), so they
+do not expose or modify existing data. The read-only index check returned 0 deployed
+indexes; both review indexes in the source are missing.
+The first index read failed because the inspector sent an unsupported `pageSize`; this
+was fixed by removing that parameter. The inspector now also saves the active ruleset
+to the ignored file `build/charge-r-production-firestore.rules` for a local diff.
+Rerun `npm run inspect:firestore-release` from the user's authenticated Terminal before
+considering any rules/index deployment. No cloud resources were changed.
+
+Release config: `config/services.release.local.json` was staged locally from the user's
+rotated Geoapify config, with `CHARGER_BACKEND_ENABLED=true`. It is mode 0600 and ignored
+by Git. Do not build or ship with it until production rules/indexes are deliberately
+published and the deployed state is rechecked. `config/services.local.json` stays
+backend-disabled for development.
+
+Deployment attempt: scoped `firebase deploy --only firestore:rules,firestore:indexes`
+was authorized by the user but failed before deployment while the CLI tried to call
+`serviceusage.googleapis.com` from this agent environment. No rules/indexes or other
+cloud resources were changed. The user should run the same scoped command in their
+normal authenticated Terminal; after success, reinspect the production release/indexes,
+then create the GitHub backup and build the release archive as requested.
+
+The user-run rules test is complete. The current ignored backend validation report in
+this agent environment is stale and reflects expired CLI credentials; rely on the
+successful user-supplied 12:48 backend read rather than that report. Never request
+passwords or tokens. Source hash covers rules, indexes, moderation config and tests.
+
+NEXT
+1. Inspect current production Firestore rules/indexes and ensure no existing user data
+   would be broken. If safe, deploy only `firestore:rules,firestore:indexes` to charge-r;
+   do not use generic `firebase deploy` because it includes the legacy functions target.
+2. Enable CHARGER_BACKEND_ENABLED only in the release configuration after rules are
+   ready. Build and validate a new iOS archive with the rotated key and backend enabled.
+3. On a real device, verify registration/email verification, review create/edit/delete,
+   moderation rejection, vehicle sync, account deletion, map/routing and location denial.
+4. Flutter tests (51/51), analyze, generated moderation checks, offline Firestore
+   compiler/vectors and the 10 emulator authorization tests passed on 2026-12-09.
+   Re-run them after any source change. No commit, push, deployment or App Store
+   submission has yet been made.
+
+LIMITS
+Range model excludes live traffic/elevation/verified battery health. Station live
+availability and connector compatibility are not guaranteed; external Maps can use
+a different route or support fewer waypoints. Geoapify Free quotas depend on activity,
+not registration count; current key works but account subscription is not visible
+through tooling. Public OSM tiles are best effort. Dictionary filter misses contextual
+abuse; report handling/moderator intervention must be operated separately.

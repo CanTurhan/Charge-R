@@ -2,7 +2,7 @@ name: charge_r
 description: "Charge-R EV Range Calculator"
 publish_to: 'none'
 
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: ^3.10.0
@@ -13,8 +13,10 @@ dependencies:
 
   cupertino_icons: ^1.0.8
 
-  # Firebase (şu an aktif kullanılmıyor ama config hatasını çözer)
-  firebase_core: ^3.6.0
+  # Accounts and private vehicle sync; enabled explicitly after free-plan checks.
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
 
   # Local storage
   shared_preferences: ^2.3.2
@@ -39,6 +41,10 @@ dev_dependencies:
   flutter_native_splash: ^2.4.3
 
 flutter:
+  # Keep native dependencies on one resolver: stale SwiftPM Firebase targets
+  # otherwise link the same Firebase symbols a second time through CocoaPods.
+  config:
+    enable-swift-package-manager: false
   uses-material-design: true
 
   assets:

@@ -1,0 +1,20 @@
+{
+  "name": "charge-r-checks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:backend": "node tool/check_backend.mjs",
+    "check:firebase": "node tool/check_firebase_free.mjs",
+    "inspect:firestore-release": "node tool/inspect_firestore_release.mjs",
+    "test:rules": "node tool/run_firestore_tests.mjs",
+    "check:moderation": "node tool/generate_moderation.mjs --check",
+    "check:rules:offline": "node tool/check_rules_offline.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.4.0"
+  },
+  "engines": {
+    "node": ">=24.12.0"
+  }
+}

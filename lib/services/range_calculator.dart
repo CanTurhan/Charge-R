@@ -12,6 +12,21 @@ class RangeCalculator {
     required double climatePowerFactor,
     double degradationFactor = 1.0,
   }) {
+    _validate(vehicle, degradationFactor);
+    if (!speed.isFinite ||
+        speed <= 0 ||
+        speed > 250 ||
+        !chargePercent.isFinite ||
+        chargePercent < 0 ||
+        chargePercent > 100 ||
+        !temperature.isFinite ||
+        temperature < -50 ||
+        temperature > 60 ||
+        !climatePowerFactor.isFinite ||
+        climatePowerFactor < 1 ||
+        climatePowerFactor > 2) {
+      throw ArgumentError('Invalid driving conditions');
+    }
     final usableEnergy =
         vehicle.batteryCapacity * degradationFactor * (chargePercent / 100);
 
@@ -30,13 +45,26 @@ class RangeCalculator {
     return (usableEnergy / effectiveConsumption) * 100;
   }
 
-  // ✅ ROUTE PLANNER İÇİN – %100 GERÇEK MENZİL
+  // Baseline estimate, not a measured or guaranteed battery range.
   static double fullRangeKm({
     required VehicleModel vehicle,
     required double degradationFactor,
   }) {
+    _validate(vehicle, degradationFactor);
     final usableKwh = vehicle.batteryCapacity * degradationFactor;
     return (usableKwh / vehicle.baseConsumption) * 100;
+  }
+
+  static void _validate(VehicleModel vehicle, double degradationFactor) {
+    if (!vehicle.batteryCapacity.isFinite ||
+        vehicle.batteryCapacity <= 0 ||
+        !vehicle.baseConsumption.isFinite ||
+        vehicle.baseConsumption <= 0 ||
+        !degradationFactor.isFinite ||
+        degradationFactor <= 0 ||
+        degradationFactor > 1) {
+      throw ArgumentError('Invalid vehicle energy data');
+    }
   }
 
   static double _speedFactor(double speed) {

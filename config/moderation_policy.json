@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "terms": [
+    "aptal",
+    "salak",
+    "gerizekali",
+    "orospu",
+    "pic",
+    "siktir",
+    "sikeyim",
+    "sikerim",
+    "amk",
+    "amq",
+    "pezevenk",
+    "yarrak",
+    "gavat",
+    "fuck",
+    "shit",
+    "bitch",
+    "asshole",
+    "bastard",
+    "cunt",
+    "idiot",
+    "moron",
+    "dumbass",
+    "stupid",
+    "ahmak",
+    "dangalak"
+  ],
+  "folds": {
+    "[İIı]": "i",
+    "[àáâãäåāăą]": "a",
+    "[çćč]": "c",
+    "[èéêëēęě]": "e",
+    "[ğĝ]": "g",
+    "[ìíîïī]": "i",
+    "[òóôõöøō]": "o",
+    "[şšś]": "s",
+    "[ùúûüū]": "u",
+    "[ýÿ]": "y",
+    "[źżž]": "z"
+  },
+  "letterAliases": {
+    "a": "[a@4]",
+    "e": "[e3]",
+    "i": "[i1!]",
+    "o": "[o0]",
+    "s": "[s$5]",
+    "t": "[t7]",
+    "u": "[uv]"
+  }
+}

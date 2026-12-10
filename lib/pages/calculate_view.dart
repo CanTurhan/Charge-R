@@ -5,6 +5,7 @@ import '../models/drive_enums.dart';
 import '../models/climate_enums.dart';
 import '../models/user_vehicle_profile.dart';
 import '../services/user_preferences.dart';
+import '../services/vehicle_profile_repository.dart';
 import '../services/range_calculator.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
@@ -37,14 +38,40 @@ class _CalculateViewState extends State<CalculateView> {
   bool climateOn = false;
 
   double? resultKm;
+  int _profileRevision = 0;
 
   @override
   void initState() {
     super.initState();
-    _loadVehiclesFuture = VehicleData.load().then((_) async {
-      final p = await UserPreferences.loadVehicleProfile(VehicleData.vehicles);
-      if (mounted) setState(() => profileVehicle = p);
+    UserPreferences.changes.addListener(_profileChanged);
+    _loadVehiclesFuture = _refreshProfile();
+  }
+
+  Future<void> _refreshProfile() async {
+    final revision = ++_profileRevision;
+    final profile = await VehicleProfileRepository.load();
+    if (mounted && revision == _profileRevision) {
+      setState(() => profileVehicle = profile);
+    }
+  }
+
+  void _profileChanged() {
+    if (!mounted) return;
+    setState(() {
+      profileVehicle = null;
+      resultKm = null;
+      selectedBrand = null;
+      selectedModelName = null;
+      selectedVersion = null;
     });
+    _refreshProfile();
+  }
+
+  @override
+  void dispose() {
+    _profileRevision++;
+    UserPreferences.changes.removeListener(_profileChanged);
+    super.dispose();
   }
 
   double _climateFactor() {
@@ -61,8 +88,18 @@ class _CalculateViewState extends State<CalculateView> {
   VehicleModel? get _activeVehicle =>
       selectedVersion ?? profileVehicle?.vehicle;
 
-  double get _activeDegradationFactor =>
-      profileVehicle?.degradationFactor ?? 1.0;
+  double get _activeDegradationFactor {
+    final profile = profileVehicle;
+    final active = _activeVehicle;
+    if (profile == null ||
+        active == null ||
+        active.brand != profile.vehicle.brand ||
+        active.model != profile.vehicle.model ||
+        active.version != profile.vehicle.version) {
+      return 1.0;
+    }
+    return profile.degradationFactor;
+  }
 
   void _calculate() {
     final vehicle = _activeVehicle;
@@ -206,7 +243,7 @@ class _CalculateViewState extends State<CalculateView> {
                 if (title != null) Text(title, style: AppTextStyles.title),
                 if (title != null) const SizedBox(height: 6),
                 if (text != null) Text(text, style: AppTextStyles.body),
-                if (content != null) content,
+                ?content,
               ],
             ),
           ),

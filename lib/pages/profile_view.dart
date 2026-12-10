@@ -6,6 +6,9 @@ import '../data/vehicle_data.dart';
 import '../models/vehicle_model.dart';
 import '../models/user_vehicle_profile.dart';
 import '../services/user_preferences.dart';
+import '../services/vehicle_profile_repository.dart';
+import '../services/account_service.dart';
+import 'account_view.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
 
@@ -26,36 +29,28 @@ class _ProfileViewState extends State<ProfileView> {
 
   UserVehicleProfile? previewProfile;
   final int currentYear = DateTime.now().year;
+  int _profileRevision = 0;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
+    UserPreferences.changes.addListener(_profileChanged);
     _loadProfile();
   }
 
   @override
   void dispose() {
+    _profileRevision++;
+    UserPreferences.changes.removeListener(_profileChanged);
     kmController.dispose();
     super.dispose();
   }
 
-  List<VehicleModel> _buildAllVehicles() {
-    final List<VehicleModel> vehicles = [];
-
-    for (final brand in VehicleData.brands) {
-      final models = VehicleData.modelsByBrand(brand);
-      for (final model in models) {
-        vehicles.addAll(VehicleData.versions(brand: brand, model: model));
-      }
-    }
-    return vehicles;
-  }
-
   Future<void> _loadProfile() async {
-    final allVehicles = _buildAllVehicles();
-    final saved = await UserPreferences.loadVehicleProfile(allVehicles);
-
-    if (saved == null) return;
+    final revision = ++_profileRevision;
+    final saved = await VehicleProfileRepository.load();
+    if (!mounted || revision != _profileRevision || saved == null) return;
 
     setState(() {
       selectedBrand = saved.vehicle.brand;
@@ -65,6 +60,47 @@ class _ProfileViewState extends State<ProfileView> {
       kmController.text = saved.mileageKm.toString();
       previewProfile = saved;
     });
+  }
+
+  void _profileChanged() {
+    if (!mounted) return;
+    setState(() {
+      selectedBrand = null;
+      selectedModel = null;
+      selectedVehicle = null;
+      selectedYear = null;
+      previewProfile = null;
+      kmController.clear();
+    });
+    _loadProfile();
+  }
+
+  Future<void> _saveProfile() async {
+    final vehicle = selectedVehicle, year = selectedYear;
+    final km = int.tryParse(kmController.text);
+    if (_saving || vehicle == null || year == null || km == null) return;
+    final uid = AccountService.user?.uid;
+    setState(() => _saving = true);
+    try {
+      await VehicleProfileRepository.save(vehicle: vehicle, year: year, km: km);
+      if (!mounted || AccountService.user?.uid != uid) return;
+      FocusScope.of(context).unfocus();
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Vehicle profile saved')));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Vehicle profile could not be saved. Please try again.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -77,9 +113,12 @@ class _ProfileViewState extends State<ProfileView> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             Text("Vehicle Profile", style: AppTextStyles.headline),
+            const SizedBox(height: 16),
+            const AccountPanel(),
             const SizedBox(height: 24),
 
             DropdownButtonFormField<String>(
+              key: ValueKey('brand:$selectedBrand'),
               initialValue: selectedBrand,
               hint: const Text("Brand"),
               items: VehicleData.brands
@@ -97,6 +136,7 @@ class _ProfileViewState extends State<ProfileView> {
             const SizedBox(height: 12),
 
             DropdownButtonFormField<String>(
+              key: ValueKey('model:$selectedBrand:$selectedModel'),
               initialValue: selectedModel,
               hint: const Text("Model"),
               items: selectedBrand == null
@@ -115,6 +155,9 @@ class _ProfileViewState extends State<ProfileView> {
             const SizedBox(height: 12),
 
             DropdownButtonFormField<VehicleModel>(
+              key: ValueKey(
+                'version:$selectedBrand:$selectedModel:${selectedVehicle?.version}',
+              ),
               initialValue: selectedVehicle,
               hint: const Text("Version"),
               items: (selectedBrand == null || selectedModel == null)
@@ -189,29 +232,13 @@ class _ProfileViewState extends State<ProfileView> {
 
             ElevatedButton(
               onPressed:
-                  selectedVehicle == null ||
+                  _saving ||
+                      selectedVehicle == null ||
                       selectedYear == null ||
                       kmController.text.isEmpty
                   ? null
-                  : () async {
-                      final km = int.tryParse(kmController.text);
-                      if (km == null) return;
-
-                      await UserPreferences.saveVehicleProfile(
-                        vehicle: selectedVehicle!,
-                        year: selectedYear!,
-                        km: km,
-                      );
-
-                      if (!mounted) return;
-
-                      FocusScope.of(context).unfocus();
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text("Vehicle profile saved")),
-                      );
-                    },
-              child: const Text("Save"),
+                  : _saveProfile,
+              child: Text(_saving ? 'Saving…' : 'Save'),
             ),
           ],
         ),
