@@ -17,6 +17,7 @@ class NearbyPlacesService implements NearbyPlacesProvider {
   final String _apiKey;
   final _cache = <String, (DateTime, List<MapPlace>)>{};
   final _pending = <String, Future<List<MapPlace>>>{};
+  DateTime _nextRequest = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   Future<List<MapPlace>> nearby(LatLng center, {double radiusMeters = 1000}) {
@@ -50,13 +51,20 @@ class NearbyPlacesService implements NearbyPlacesProvider {
         'Nearby places are currently unavailable.',
       );
     }
+    // Share a paced queue across the route's parallel neighbourhood searches.
+    final now = DateTime.now();
+    final scheduled = _nextRequest.isAfter(now) ? _nextRequest : now;
+    _nextRequest = scheduled.add(const Duration(milliseconds: 250));
+    if (scheduled.isAfter(now)) {
+      await Future<void>.delayed(scheduled.difference(now));
+    }
     final uri = Uri.https('api.geoapify.com', '/v2/places', {
       'categories':
-          'catering.restaurant,catering.fast_food,catering.cafe,commercial.shopping_mall',
+          'catering.restaurant,catering.fast_food,catering.cafe,commercial.shopping_mall,commercial.supermarket,commercial.convenience,leisure.park,leisure.playground,leisure.dog_park,amenity.toilets,service.vehicle.sanitary_dump_station,entertainment',
       'filter':
           'circle:${center.longitude},${center.latitude},${radius.round()}',
       'bias': 'proximity:${center.longitude},${center.latitude}',
-      'limit': '20',
+      'limit': '40',
       'apiKey': _apiKey,
     });
     try {
@@ -74,15 +82,34 @@ class NearbyPlacesService implements NearbyPlacesProvider {
       for (final feature in data['features'] as List) {
         final p = feature['properties'] as Map;
         final categories = List<String>.from(p['categories'] as List? ?? []);
-        final category =
-            categories.any((c) => c.startsWith('commercial.shopping_mall'))
-            ? PlaceCategory.shoppingMall
-            : categories.any((c) => c.startsWith('catering.fast_food'))
-            ? PlaceCategory.fastFood
+        final category = categories.any((c) => c.startsWith('amenity.toilets'))
+            ? PlaceCategory.restroom
+            : categories.any((c) => c.startsWith('leisure.dog_park'))
+            ? PlaceCategory.petFriendly
+            : categories.any((c) => c.startsWith('leisure.playground'))
+            ? PlaceCategory.familyFriendly
+            : categories.any((c) => c.startsWith('leisure.park'))
+            ? PlaceCategory.restArea
+            : categories.any(
+                (c) =>
+                    c.startsWith('commercial.supermarket') ||
+                    c.startsWith('commercial.convenience'),
+              )
+            ? PlaceCategory.market
+            : categories.any((c) => c.startsWith('commercial.shopping_mall'))
+            ? PlaceCategory.shopping
             : categories.any((c) => c.startsWith('catering.cafe'))
             ? PlaceCategory.coffee
-            : categories.any((c) => c.startsWith('catering.restaurant'))
-            ? PlaceCategory.restaurant
+            : categories.any(
+                (c) =>
+                    c.startsWith('catering.restaurant') ||
+                    c.startsWith('catering.fast_food'),
+              )
+            ? PlaceCategory.food
+            : categories.any(
+                (c) => c == 'entertainment' || c.startsWith('entertainment.'),
+              )
+            ? PlaceCategory.entertainment
             : null;
         final id = p['place_id'] as String?;
         final lat = p['lat'] as num?, lon = p['lon'] as num?;

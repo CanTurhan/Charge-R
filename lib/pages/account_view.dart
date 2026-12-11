@@ -1,3 +1,4 @@
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/account_service.dart';
@@ -25,7 +26,7 @@ class _AccountPanelState extends State<AccountPanel> {
       await action();
       if (mounted && success != null) _message(success);
     } catch (error) {
-      if (mounted) _message(AccountService.errorMessage(error));
+      if (mounted) _message(context.t(AccountService.errorMessage(error)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -36,28 +37,30 @@ class _AccountPanelState extends State<AccountPanel> {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Delete account?'),
+        title: Text(context.t('Delete account?')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Your saved cloud vehicle, reviews and account will be deleted. Enter your password to confirm.',
+            Text(
+              context.t(
+                'Your saved cloud vehicle, reviews and account will be deleted. Enter your password to confirm.',
+              ),
             ),
             TextField(
               controller: password,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'Password'),
+              decoration: InputDecoration(labelText: context.t('Password')),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Cancel'),
+            child: Text(context.t('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Delete account'),
+            child: Text(context.t('Delete account')),
           ),
         ],
       ),
@@ -67,7 +70,7 @@ class _AccountPanelState extends State<AccountPanel> {
     if (accepted == true && mounted) {
       await _action(
         () => AccountService.deleteAccount(value),
-        success: 'Account deleted.',
+        success: context.t('Account deleted.'),
       );
     }
   }
@@ -83,11 +86,13 @@ class _AccountPanelState extends State<AccountPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Account', style: AppTextStyles.title),
+              Text(context.t('Account'), style: AppTextStyles.title),
               const SizedBox(height: 8),
               if (user == null) ...[
-                const Text(
-                  'Sign in to save your vehicle privately across devices and post reviews.',
+                Text(
+                  context.t(
+                    'Sign in to save your vehicle privately across devices and post reviews.',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 ElevatedButton(
@@ -100,33 +105,37 @@ class _AccountPanelState extends State<AccountPanel> {
                               builder: (_) => const AccountView(),
                             ),
                           );
-                          if (registered == true && mounted) {
+                          if (registered == true && context.mounted) {
                             _message(
-                              'Check your email to verify your account before posting reviews.',
+                              context.t(
+                                'Check your email to verify your account before posting reviews.',
+                              ),
                             );
                           }
                         },
-                  child: const Text('Sign in / Create account'),
+                  child: Text(context.t('Sign in / Create account')),
                 ),
               ] else ...[
-                Text(user.displayName ?? 'Your account'),
+                Text(user.displayName ?? context.t('Your account')),
                 Text(user.email ?? ''),
                 if (!user.emailVerified) ...[
-                  const Text('Verify your email before publishing a review.'),
+                  Text(
+                    context.t('Verify your email before publishing a review.'),
+                  ),
                   TextButton(
                     onPressed: _busy
                         ? null
                         : () => _action(
                             () => user.sendEmailVerification(),
-                            success: 'Verification email sent.',
+                            success: context.t('Verification email sent.'),
                           ),
-                    child: const Text('Resend verification email'),
+                    child: Text(context.t('Resend verification email')),
                   ),
                   TextButton(
                     onPressed: _busy
                         ? null
                         : () => _action(AccountService.refresh),
-                    child: const Text('I have verified my email'),
+                    child: Text(context.t('I have verified my email')),
                   ),
                 ],
                 TextButton(
@@ -138,23 +147,23 @@ class _AccountPanelState extends State<AccountPanel> {
                             builder: (_) => const BlockedReviewersView(),
                           ),
                         ),
-                  child: const Text('Blocked reviewers'),
+                  child: Text(context.t('Blocked reviewers')),
                 ),
                 TextButton(
                   onPressed: _busy
                       ? null
                       : () => _action(AccountService.signOut),
-                  child: const Text('Sign out'),
+                  child: Text(context.t('Sign out')),
                 ),
                 TextButton(
                   onPressed: _busy ? null : _delete,
-                  child: const Text('Delete account'),
+                  child: Text(context.t('Delete account')),
                 ),
               ],
               if (_busy) const LinearProgressIndicator(),
               TextButton(
                 onPressed: () => showCommunityGuidelines(context),
-                child: const Text('Review guidelines & support'),
+                child: Text(context.t('Review guidelines & support')),
               ),
             ],
           ),
@@ -232,9 +241,11 @@ class _AccountViewState extends State<AccountView> {
       await AccountService.resetPassword(_email.text);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'If the account is eligible, a password reset email will arrive.',
+              context.t(
+                'If the account is eligible, a password reset email will arrive.',
+              ),
             ),
           ),
         );
@@ -248,7 +259,11 @@ class _AccountViewState extends State<AccountView> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_register ? 'Create account' : 'Sign in')),
+    appBar: AppBar(
+      title: Text(
+        _register ? context.t('Create account') : context.t('Sign in'),
+      ),
+    ),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -256,20 +271,20 @@ class _AccountViewState extends State<AccountView> {
           TextField(
             controller: _name,
             maxLength: 36,
-            decoration: const InputDecoration(labelText: 'Display name'),
+            decoration: InputDecoration(labelText: context.t('Display name')),
           ),
         TextField(
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           autocorrect: false,
           autofillHints: const [AutofillHints.email],
-          decoration: const InputDecoration(labelText: 'Email'),
+          decoration: InputDecoration(labelText: context.t('Email')),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _password,
           obscureText: true,
-          decoration: const InputDecoration(labelText: 'Password'),
+          decoration: InputDecoration(labelText: context.t('Password')),
         ),
         if (_register)
           CheckboxListTile(
@@ -277,25 +292,34 @@ class _AccountViewState extends State<AccountView> {
             onChanged: _busy
                 ? null
                 : (v) => setState(() => _agreed = v == true),
-            title: const Text(
-              'I agree to the review guidelines and respectful participation.',
+            title: Text(
+              context.t(
+                'I agree to the review guidelines and respectful participation.',
+              ),
             ),
           ),
         TextButton(
           onPressed: () => showCommunityGuidelines(context),
-          child: const Text('Read review guidelines'),
+          child: Text(context.t('Read review guidelines')),
         ),
         if (_register)
-          const Text(
-            'Your vehicle profile is private to your account. Your display name, reviews and ratings are public. Location searches are sent to the map providers.',
+          Text(
+            context.t(
+              'Your vehicle profile is private to your account. Your display name, reviews and ratings are public. Location searches are sent to the map providers.',
+            ),
           ),
-        if (_error != null) Text(_error!, style: AppTextStyles.caption),
+        if (_error != null)
+          Text(context.t(_error!), style: AppTextStyles.caption),
         const SizedBox(height: 16),
         ElevatedButton(
           onPressed: _busy ? null : _submit,
           child: _busy
               ? const CircularProgressIndicator()
-              : Text(_register ? 'Create account' : 'Sign in'),
+              : Text(
+                  _register
+                      ? context.t('Create account')
+                      : context.t('Sign in'),
+                ),
         ),
         TextButton(
           onPressed: _busy
@@ -306,14 +330,14 @@ class _AccountViewState extends State<AccountView> {
                 }),
           child: Text(
             _register
-                ? 'Already have an account? Sign in'
-                : 'Create an account',
+                ? context.t('Already have an account? Sign in')
+                : context.t('Create an account'),
           ),
         ),
         if (!_register)
           TextButton(
             onPressed: _busy ? null : _reset,
-            child: const Text('Forgot password?'),
+            child: Text(context.t('Forgot password?')),
           ),
       ],
     ),
@@ -323,26 +347,23 @@ class _AccountViewState extends State<AccountView> {
 Future<void> showCommunityGuidelines(BuildContext context) => showDialog<void>(
   context: context,
   builder: (dialog) => AlertDialog(
-    title: const Text('Review guidelines'),
-    content: const SingleChildScrollView(
+    title: Text(context.t('Review guidelines')),
+    content: SingleChildScrollView(
       child: Text(
-        'Share your own experience with the place. Respectful negative feedback is welcome. '
-        'Profanity, personal insults, harassment, threats, private personal information and spam are not allowed. '
-        'Turkish and English reviews are screened before publication. Filtering has limits: '
-        'report inappropriate reviews and block their authors. Reports are reviewed by the operator. '
-        'You can edit or delete your own review. Ratings reflect Charge-R community reviews, not a provider rating. '
-        'Support: can.turhan.web@gmail.com.',
+        context.t(
+          'Share your own experience with the place. Respectful negative feedback is welcome. Profanity, personal insults, harassment, threats, private personal information and spam are not allowed. Turkish and English reviews are screened before publication. Filtering has limits: report inappropriate reviews and block their authors. Reports are reviewed by the operator. You can edit or delete your own review. Ratings reflect Charge-R community reviews, not a provider rating. Support: can.turhan.web@gmail.com.',
+        ),
       ),
     ),
     actions: [
       TextButton(
         onPressed: () =>
             launchUrl(Uri(scheme: 'mailto', path: 'can.turhan.web@gmail.com')),
-        child: const Text('Contact support'),
+        child: Text(context.t('Contact support')),
       ),
       TextButton(
         onPressed: () => Navigator.pop(dialog),
-        child: const Text('Close'),
+        child: Text(context.t('Close')),
       ),
     ],
   ),
@@ -354,13 +375,13 @@ class BlockedReviewersView extends StatelessWidget {
   Widget build(BuildContext context) {
     final repository = ReviewRepository();
     return Scaffold(
-      appBar: AppBar(title: const Text('Blocked reviewers')),
+      appBar: AppBar(title: Text(context.t('Blocked reviewers'))),
       body: StreamBuilder<Map<String, String>>(
         stream: repository.blockedProfiles(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Blocked reviewers could not be loaded.'),
+            return Center(
+              child: Text(context.t('Blocked reviewers could not be loaded.')),
             );
           }
           final blocked = snapshot.data;
@@ -368,7 +389,7 @@ class BlockedReviewersView extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (blocked.isEmpty) {
-            return const Center(child: Text('No blocked reviewers.'));
+            return Center(child: Text(context.t('No blocked reviewers.')));
           }
           return ListView(
             children: [
@@ -382,16 +403,18 @@ class BlockedReviewersView extends StatelessWidget {
                       } catch (_) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text(
-                                'Could not unblock the reviewer. Please try again.',
+                                context.t(
+                                  'Could not unblock the reviewer. Please try again.',
+                                ),
                               ),
                             ),
                           );
                         }
                       }
                     },
-                    child: const Text('Unblock'),
+                    child: Text(context.t('Unblock')),
                   ),
                 ),
             ],

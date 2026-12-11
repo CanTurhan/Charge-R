@@ -1,0 +1,23 @@
+Charge-R 1.0.2 (8) — What to Test
+
+Türkçe
+- Stations ve hesaplanan rota üzerinde şarj istasyonları ile restoran, kafe,
+  fast food, AVM ve eğlence noktalarının birlikte görünmesini kontrol edin.
+- Rota oluşturup kahve/yemek/alışveriş tercihleri seçin; güvenli duraklarda 250 m
+  içinde eşleşen gerçek işletmelerin, mesafenin ve yürüyüş tarifinin görünmesini kontrol edin.
+- Profil > Ayarlar üzerinden Türkçe/İngilizce seçin; uygulamayı yeniden açıp
+  dilin korunduğunu ve standart/gece haritasının değiştiğini kontrol edin.
+- Rota başlangıcında mevcut konumunuzu seçin; adres/koordinat gösterimini ve
+  konum izni kapalıyken elle adres girebilmeyi deneyin.
+- Hesap, kayıtlı araç ve yorum akışlarını deneyin.
+
+English
+- Search by address, then filter AC/DC stations and real nearby food, coffee,
+  shopping, markets, restrooms, rest areas and family/pet amenities.
+- Create a route, choose coffee/food/shopping needs and confirm safe route stops
+  rank stations with matching real places within 250 m.
+- Switch Turkish/English in Profile > Settings, relaunch to check persistence,
+  and try the standard/night map appearance.
+- Select your current location as the route origin and check the displayed
+  address/coordinates. Try manual address entry with location permission denied.
+- Check account, saved vehicle and review flows.

@@ -1,3 +1,4 @@
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import '../data/vehicle_data.dart';
 import '../models/vehicle_model.dart';
@@ -134,7 +135,7 @@ class _CalculateViewState extends State<CalculateView> {
           return SafeArea(
             child: Center(
               child: Text(
-                "Failed to load vehicles",
+                context.t("Failed to load vehicles"),
                 style: AppTextStyles.title,
               ),
             ),
@@ -158,7 +159,12 @@ class _CalculateViewState extends State<CalculateView> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text("Calculate Range", style: AppTextStyles.headline),
+                  Expanded(
+                    child: Text(
+                      context.t("Calculate Range"),
+                      style: AppTextStyles.headline,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -194,7 +200,9 @@ class _CalculateViewState extends State<CalculateView> {
     if (profileVehicle == null) {
       return _infoBox(
         icon: Icons.info_outline,
-        text: "No profile vehicle set. You can still calculate manually.",
+        text: context.t(
+          "No profile vehicle set. You can still calculate manually.",
+        ),
       );
     }
 
@@ -203,7 +211,7 @@ class _CalculateViewState extends State<CalculateView> {
 
     return _infoBox(
       icon: Icons.verified,
-      title: "Using profile vehicle",
+      title: context.t("Using profile vehicle"),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -212,7 +220,10 @@ class _CalculateViewState extends State<CalculateView> {
             style: AppTextStyles.body,
           ),
           const SizedBox(height: 4),
-          Text("Battery health: $health%", style: AppTextStyles.caption),
+          Text(
+            context.t('Battery health: {health}%', {'health': health}),
+            style: AppTextStyles.caption,
+          ),
         ],
       ),
     );
@@ -256,12 +267,12 @@ class _CalculateViewState extends State<CalculateView> {
 
   Widget _vehicleSection() {
     return _card(
-      title: "Manual Vehicle Override (optional)",
+      title: context.t("Manual Vehicle Override (optional)"),
       child: Column(
         children: [
           DropdownButtonFormField<String>(
             initialValue: selectedBrand,
-            hint: const Text("Brand"),
+            hint: Text(context.t("Brand")),
             items: VehicleData.brands
                 .map((b) => DropdownMenuItem(value: b, child: Text(b)))
                 .toList(),
@@ -277,7 +288,9 @@ class _CalculateViewState extends State<CalculateView> {
           const SizedBox(height: 12),
           InkWell(
             onTap: selectedBrand == null ? null : _openModelPicker,
-            child: _pickerField(text: selectedModelName ?? "Select Model"),
+            child: _pickerField(
+              text: selectedModelName ?? context.t("Select Model"),
+            ),
           ),
           const SizedBox(height: 12),
           InkWell(
@@ -286,7 +299,7 @@ class _CalculateViewState extends State<CalculateView> {
                 : _openVersionPicker,
             child: _pickerField(
               text: selectedVersion == null
-                  ? "Select Version"
+                  ? context.t("Select Version")
                   : "${selectedVersion!.version} (${selectedVersion!.batteryCapacity.toStringAsFixed(1)} kWh)",
             ),
           ),
@@ -304,14 +317,14 @@ class _CalculateViewState extends State<CalculateView> {
                     });
                     _calculate();
                   },
-                  child: const Text("Use Profile Vehicle"),
+                  child: Text(context.t("Use Profile Vehicle")),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton(
                   onPressed: selectedVersion == null ? null : _calculate,
-                  child: const Text("Calculate"),
+                  child: Text(context.t("Calculate")),
                 ),
               ),
             ],
@@ -325,11 +338,11 @@ class _CalculateViewState extends State<CalculateView> {
 
   Widget _usageSection() {
     return _card(
-      title: "Driving",
+      title: context.t("Driving"),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("Speed: ${speed.round()} km/h"),
+          Text(context.t('Speed: {speed} km/h', {'speed': speed.round()})),
           Slider(
             value: speed,
             min: 60,
@@ -344,7 +357,7 @@ class _CalculateViewState extends State<CalculateView> {
             spacing: 8,
             children: DriveMode.values.map((m) {
               return ChoiceChip(
-                label: Text(m.name.toUpperCase()),
+                label: Text(context.t(m.name).toUpperCase()),
                 selected: driveMode == m,
                 onSelected: (_) {
                   setState(() => driveMode = m);
@@ -362,11 +375,11 @@ class _CalculateViewState extends State<CalculateView> {
 
   Widget _batterySection() {
     return _card(
-      title: "Battery",
+      title: context.t("Battery"),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("Charge: ${charge.round()}%"),
+          Text(context.t('Charge: {charge}%', {'charge': charge.round()})),
           Slider(
             value: charge,
             min: 5,
@@ -386,11 +399,15 @@ class _CalculateViewState extends State<CalculateView> {
 
   Widget _environmentSection() {
     return _card(
-      title: "Environment",
+      title: context.t("Environment"),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("Outside temperature: ${temperature.round()}°C"),
+          Text(
+            context.t('Outside temperature: {temperature}°C', {
+              'temperature': temperature.round(),
+            }),
+          ),
           Slider(
             value: temperature,
             min: -10,
@@ -402,7 +419,7 @@ class _CalculateViewState extends State<CalculateView> {
             },
           ),
           SwitchListTile(
-            title: const Text("Climate On"),
+            title: Text(context.t("Climate On")),
             value: climateOn,
             onChanged: (v) {
               setState(() => climateOn = v);
@@ -414,7 +431,7 @@ class _CalculateViewState extends State<CalculateView> {
               spacing: 8,
               children: ClimatePower.values.map((c) {
                 return ChoiceChip(
-                  label: Text(c.name.toUpperCase()),
+                  label: Text(context.t(c.name).toUpperCase()),
                   selected: climatePower == c,
                   onSelected: (_) {
                     setState(() => climatePower = c);
@@ -434,25 +451,30 @@ class _CalculateViewState extends State<CalculateView> {
     final vehicle = _activeVehicle;
 
     return _card(
-      title: "Result",
+      title: context.t("Result"),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             vehicle == null
-                ? "Select a vehicle (profile or manual) to calculate"
+                ? context.t("Select a vehicle (profile or manual) to calculate")
                 : "${resultKm?.toStringAsFixed(0) ?? "--"} km",
             style: AppTextStyles.title,
           ),
           if (vehicle != null) ...[
             const SizedBox(height: 10),
             Text(
-              "Vehicle: ${vehicle.brand} ${vehicle.model} • ${vehicle.version}",
+              context.t('Vehicle: {vehicle}', {
+                'vehicle':
+                    '${vehicle.brand} ${vehicle.model} • ${vehicle.version}',
+              }),
               style: AppTextStyles.body,
             ),
             const SizedBox(height: 4),
             Text(
-              "Applied battery health: ${(100 * _activeDegradationFactor).toStringAsFixed(0)}%",
+              context.t('Applied battery health: {health}%', {
+                'health': (100 * _activeDegradationFactor).toStringAsFixed(0),
+              }),
               style: AppTextStyles.caption,
             ),
           ],
@@ -486,7 +508,7 @@ class _CalculateViewState extends State<CalculateView> {
                 .toList();
 
             return _pickerSheet(
-              hint: "Search model",
+              hint: context.t("Search model"),
               onChanged: (v) => setSheetState(() => modelSearchQuery = v),
               items: filtered.map((m) {
                 return ListTile(
@@ -534,7 +556,7 @@ class _CalculateViewState extends State<CalculateView> {
             }).toList();
 
             return _pickerSheet(
-              hint: "Search version",
+              hint: context.t("Search version"),
               onChanged: (v) => setSheetState(() => versionSearchQuery = v),
               items: filtered.map((v) {
                 return ListTile(

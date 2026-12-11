@@ -3,11 +3,13 @@ import 'package:latlong2/latlong.dart';
 import 'package:charge_r/models/vehicle_model.dart';
 import 'package:charge_r/models/user_vehicle_profile.dart';
 import 'package:charge_r/models/journey_conditions.dart';
+import 'package:charge_r/models/map_place.dart';
 import 'package:charge_r/models/road_route.dart';
 import 'package:charge_r/models/drive_enums.dart';
 import 'package:charge_r/services/directions_service.dart';
 import 'package:charge_r/services/open_charge_map_service.dart';
 import 'package:charge_r/services/route_planner.dart';
+import 'package:charge_r/services/nearby_places_service.dart';
 
 class FakeRoads implements RoadRouteProvider {
   FakeRoads(this.routes);
@@ -29,6 +31,23 @@ class FakeStations implements ChargingStationProvider {
     centers.add(center);
     return stations;
   }
+}
+
+class PreferencePlaces implements NearbyPlacesProvider {
+  @override
+  Future<List<MapPlace>> nearby(
+    LatLng center, {
+    double radiusMeters = 1000,
+  }) async => center.latitude > 1
+      ? [
+          MapPlace(
+            id: 'cafe',
+            title: 'Cafe',
+            point: center,
+            category: PlaceCategory.coffee,
+          ),
+        ]
+      : const [];
 }
 
 void main() {
@@ -174,4 +193,36 @@ void main() {
     expect(halfway.latitude, closeTo(1, 0.001));
     expect(halfway.longitude, closeTo(0, 0.001));
   });
+  test(
+    'selected cafe preference ranks stations with a real nearby cafe',
+    () async {
+      final preferredStation = OcmStation(
+        id: 2,
+        title: 'Cafe charger',
+        point: LatLng(1.001, 0),
+      );
+      final result =
+          await RoutePlannerService(
+            directions: FakeRoads([
+              road([450]),
+              road([200, 255]),
+            ]),
+            stations: FakeStations([
+              OcmStation(id: 1, title: 'Nearest charger', point: stationPoint),
+              preferredStation,
+            ]),
+            places: PreferencePlaces(),
+          ).plan(
+            start: start,
+            destination: end,
+            stopsRequested: 1,
+            profile: profile,
+            conditions: const JourneyConditions(),
+            preferredPlaces: {PlaceCategory.coffee},
+          );
+      expect(result.ok, isTrue);
+      expect(result.stops.single.station.id, preferredStation.id);
+      expect(result.stops.single.nearbyPlaces.single.title, 'Cafe');
+    },
+  );
 }

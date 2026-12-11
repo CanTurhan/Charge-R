@@ -7,6 +7,7 @@ class AppColors {
 
   static const accent = Color(0xFF7DF9FF); // Neon cyan
   static const accentSoft = Color(0xFF45D7E8); // Yumuşak cyan
+  static const charging = Color(0xFFFFDF32); // Logodaki şimşek
 
   static const border = Color(0xFF2C2F35);
   static const textPrimary = Colors.white;

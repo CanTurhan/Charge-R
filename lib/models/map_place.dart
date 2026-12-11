@@ -1,13 +1,34 @@
 import 'package:latlong2/latlong.dart';
 
-enum PlaceCategory { restaurant, fastFood, coffee, shoppingMall }
+enum PlaceCategory {
+  coffee,
+  food,
+  shopping,
+  market,
+  restroom,
+  restArea,
+  petFriendly,
+  familyFriendly,
+  entertainment,
+}
 
 extension PlaceCategoryLabel on PlaceCategory {
   String get label => switch (this) {
-    PlaceCategory.restaurant => 'Restaurant',
-    PlaceCategory.fastFood => 'Fast food',
+    PlaceCategory.food => 'Food',
+    PlaceCategory.shopping => 'Shopping',
+    PlaceCategory.market => 'Market',
+    PlaceCategory.restroom => 'Restroom',
+    PlaceCategory.restArea => 'Rest area',
+    PlaceCategory.petFriendly => 'Pet friendly',
+    PlaceCategory.familyFriendly => 'Family friendly',
+    PlaceCategory.entertainment => 'Entertainment',
     PlaceCategory.coffee => 'Coffee',
-    PlaceCategory.shoppingMall => 'Shopping mall',
+  };
+  bool get matchesDiscoveryFilter => switch (this) {
+    _ => true,
+  };
+  PlaceCategory get discoveryFilter => switch (this) {
+    _ => this,
   };
 }
 

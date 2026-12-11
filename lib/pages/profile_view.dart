@@ -8,7 +8,8 @@ import '../models/user_vehicle_profile.dart';
 import '../services/user_preferences.dart';
 import '../services/vehicle_profile_repository.dart';
 import '../services/account_service.dart';
-import 'account_view.dart';
+import 'settings_view.dart';
+import '../l10n/app_localizations.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
 
@@ -85,15 +86,17 @@ class _ProfileViewState extends State<ProfileView> {
       await VehicleProfileRepository.save(vehicle: vehicle, year: year, km: km);
       if (!mounted || AccountService.user?.uid != uid) return;
       FocusScope.of(context).unfocus();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Vehicle profile saved')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.t('Vehicle profile saved'))),
+      );
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Vehicle profile could not be saved. Please try again.',
+              context.t(
+                'Vehicle profile could not be saved. Please try again.',
+              ),
             ),
           ),
         );
@@ -112,15 +115,31 @@ class _ProfileViewState extends State<ProfileView> {
           padding: const EdgeInsets.all(16),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
-            Text("Vehicle Profile", style: AppTextStyles.headline),
-            const SizedBox(height: 16),
-            const AccountPanel(),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.t('Vehicle Profile'),
+                    style: AppTextStyles.headline,
+                  ),
+                ),
+                IconButton.filledTonal(
+                  key: const Key('profile-settings'),
+                  tooltip: context.t('Settings'),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SettingsView()),
+                  ),
+                  icon: const Icon(Icons.settings_outlined),
+                ),
+              ],
+            ),
             const SizedBox(height: 24),
 
             DropdownButtonFormField<String>(
               key: ValueKey('brand:$selectedBrand'),
               initialValue: selectedBrand,
-              hint: const Text("Brand"),
+              hint: Text(context.t("Brand")),
               items: VehicleData.brands
                   .map((b) => DropdownMenuItem(value: b, child: Text(b)))
                   .toList(),
@@ -138,7 +157,7 @@ class _ProfileViewState extends State<ProfileView> {
             DropdownButtonFormField<String>(
               key: ValueKey('model:$selectedBrand:$selectedModel'),
               initialValue: selectedModel,
-              hint: const Text("Model"),
+              hint: Text(context.t("Model")),
               items: selectedBrand == null
                   ? []
                   : VehicleData.modelsByBrand(selectedBrand!)
@@ -159,7 +178,7 @@ class _ProfileViewState extends State<ProfileView> {
                 'version:$selectedBrand:$selectedModel:${selectedVehicle?.version}',
               ),
               initialValue: selectedVehicle,
-              hint: const Text("Version"),
+              hint: Text(context.t("Version")),
               items: (selectedBrand == null || selectedModel == null)
                   ? []
                   : VehicleData.versions(
@@ -188,12 +207,12 @@ class _ProfileViewState extends State<ProfileView> {
                 _openYearPicker();
               },
               child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: "Vehicle year",
+                decoration: InputDecoration(
+                  labelText: context.t("Vehicle year"),
                   suffixIcon: Icon(Icons.keyboard_arrow_down),
                 ),
                 child: Text(
-                  selectedYear?.toString() ?? "Select year",
+                  selectedYear?.toString() ?? context.t("Select year"),
                   style: AppTextStyles.body,
                 ),
               ),
@@ -205,7 +224,7 @@ class _ProfileViewState extends State<ProfileView> {
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(labelText: "Mileage (km)"),
+              decoration: InputDecoration(labelText: context.t("Mileage (km)")),
               onChanged: (_) => _updatePreview(),
               onSubmitted: (_) {
                 FocusScope.of(context).unfocus();
@@ -222,8 +241,10 @@ class _ProfileViewState extends State<ProfileView> {
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Text(
-                  "Estimated battery health: "
-                  "${previewProfile!.batteryHealthPercent.toStringAsFixed(0)}%",
+                  context.t('Estimated battery health: {health}%', {
+                    'health': previewProfile!.batteryHealthPercent
+                        .toStringAsFixed(0),
+                  }),
                   style: AppTextStyles.title,
                 ),
               ),
@@ -238,7 +259,7 @@ class _ProfileViewState extends State<ProfileView> {
                       kmController.text.isEmpty
                   ? null
                   : _saveProfile,
-              child: Text(_saving ? 'Saving…' : 'Save'),
+              child: Text(_saving ? context.t('Saving…') : context.t('Save')),
             ),
           ],
         ),
@@ -286,7 +307,7 @@ class _ProfileViewState extends State<ProfileView> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("Select Year", style: AppTextStyles.title),
+                    Text(context.t("Select Year"), style: AppTextStyles.title),
                     TextButton(
                       onPressed: () {
                         setState(() {
@@ -296,7 +317,7 @@ class _ProfileViewState extends State<ProfileView> {
                         _updatePreview();
                         Navigator.pop(context);
                       },
-                      child: const Text("Done"),
+                      child: Text(context.t("Done")),
                     ),
                   ],
                 ),

@@ -92,7 +92,11 @@ void main() {
         apiKey: 'test',
         client: MockClient((request) async {
           calls++;
-          expect(request.url.queryParameters['limit'], '20');
+          expect(request.url.queryParameters['limit'], '40');
+          expect(
+            request.url.queryParameters['categories'],
+            contains('entertainment'),
+          );
           expect(
             request.url.queryParameters['filter'],
             'circle:29.0,41.0,1000',
@@ -105,6 +109,8 @@ void main() {
                   ['b', 'catering.fast_food'],
                   ['c', 'catering.cafe.coffee_shop'],
                   ['d', 'commercial.shopping_mall'],
+                  ['e', 'commercial.supermarket'],
+                  ['f', 'entertainment.cinema'],
                 ])
                   {
                     'properties': {
@@ -134,11 +140,14 @@ void main() {
         provider.nearby(LatLng(41, 29)),
       ]);
       expect(calls, 1);
-      expect(
-        values.first.map((p) => p.category).toSet(),
-        PlaceCategory.values.toSet(),
-      );
-      expect((await provider.nearby(LatLng(41, 29))).length, 4);
+      expect(values.first.map((p) => p.category).toSet(), {
+        PlaceCategory.food,
+        PlaceCategory.coffee,
+        PlaceCategory.shopping,
+        PlaceCategory.market,
+        PlaceCategory.entertainment,
+      });
+      expect((await provider.nearby(LatLng(41, 29))).length, 6);
       expect(calls, 1);
     },
   );

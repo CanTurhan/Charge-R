@@ -1,8 +1,10 @@
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../components/reviews_panel.dart';
 import '../components/data_attribution.dart';
+import '../components/place_pin_marker.dart';
 import '../models/map_place.dart';
 import '../services/nearby_places_service.dart';
 import '../services/open_charge_map_service.dart';
@@ -27,20 +29,32 @@ class PlaceDetailView extends StatelessWidget {
       children: [
         Text(title, style: AppTextStyles.headline),
         if (station != null) ...[
+          Text(
+            context.t('Charging type: {type}', {'type': station!.chargingType}),
+          ),
+          if (station!.operatorName != null)
+            Text(
+              context.t('Network: {name}', {'name': station!.operatorName!}),
+            ),
+          if (station!.address?.isNotEmpty == true) Text(station!.address!),
           if (station!.connectors.isNotEmpty)
             Text(station!.connectors.join(' · ')),
           if (station!.maximumPowerKw != null)
             Text(
-              'Listed power: ${station!.maximumPowerKw!.toStringAsFixed(0)} kW',
+              context.t('Listed power: {power} kW', {
+                'power': station!.maximumPowerKw!.toStringAsFixed(0),
+              }),
             ),
-          const Text(
-            'Check connector compatibility and current availability before travelling.',
+          Text(
+            context.t(
+              'Check connector compatibility and current availability before travelling.',
+            ),
           ),
         ],
         const SizedBox(height: 12),
         ElevatedButton.icon(
           icon: const Icon(Icons.navigation),
-          label: const Text('Navigate'),
+          label: Text(context.t('Navigate')),
           onPressed: () => launchUrl(
             Uri.https('www.google.com', '/maps/dir/', {
               'api': '1',
@@ -51,7 +65,7 @@ class PlaceDetailView extends StatelessWidget {
         ),
         if (station != null) ...[
           const SizedBox(height: 16),
-          NearbyPlacesList(center: point),
+          NearbyPlacesList(center: point, station: station),
         ],
         const SizedBox(height: 24),
         ReviewsPanel(placeId: id),
@@ -62,29 +76,62 @@ class PlaceDetailView extends StatelessWidget {
 }
 
 class NearbyPlacesList extends StatefulWidget {
-  const NearbyPlacesList({super.key, required this.center, this.provider});
+  const NearbyPlacesList({
+    super.key,
+    required this.center,
+    this.provider,
+    this.station,
+  });
   final LatLng center;
   final NearbyPlacesProvider? provider;
+  final OcmStation? station;
   @override
   State<NearbyPlacesList> createState() => _NearbyPlacesListState();
 }
 
 class _NearbyPlacesListState extends State<NearbyPlacesList> {
   late Future<List<MapPlace>> _places;
+  double _radius = 250;
   static final _shared = NearbyPlacesService.shared;
   @override
   void initState() {
     super.initState();
-    _places = (widget.provider ?? _shared).nearby(widget.center);
+    _places = (widget.provider ?? _shared).nearby(
+      widget.center,
+      radiusMeters: _radius,
+    );
   }
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Places within 1 km', style: AppTextStyles.title),
-      const Text(
-        'Nearby locations by straight-line distance; walking access may differ.',
+      Text(context.t('While Your Car Charges'), style: AppTextStyles.title),
+      DropdownButton<double>(
+        value: _radius,
+        items: [
+          for (final radius in [100.0, 250.0, 500.0, 1000.0])
+            DropdownMenuItem(
+              value: radius,
+              child: Text(radius >= 1000 ? '1 km' : '${radius.round()} m'),
+            ),
+        ],
+        onChanged: (value) {
+          if (value != null) {
+            setState(() {
+              _radius = value;
+              _places = (widget.provider ?? _shared).nearby(
+                widget.center,
+                radiusMeters: value,
+              );
+            });
+          }
+        },
+      ),
+      Text(
+        context.t(
+          'Distances are straight-line; walking routes are unavailable.',
+        ),
       ),
       FutureBuilder<List<MapPlace>>(
         future: _places,
@@ -96,21 +143,44 @@ class _NearbyPlacesListState extends State<NearbyPlacesList> {
                   widget.center,
                 ),
               ),
-              child: const Text('Places could not be loaded. Retry'),
+              child: Text(context.t('Places could not be loaded. Retry')),
             );
           }
           if (!snapshot.hasData) return const LinearProgressIndicator();
           if (snapshot.data!.isEmpty) {
-            return const Text('No places were returned for this area.');
+            return Text(context.t('No places were returned for this area.'));
           }
           return Column(
             children: [
-              for (final place in snapshot.data!)
+              for (final place in snapshot.data!.where(
+                (place) =>
+                    const Distance()(widget.center, place.point) <= _radius,
+              ))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    place.category.icon,
+                    color: place.category.color,
+                  ),
                   title: Text(place.title),
-                  subtitle: Text(place.category.label),
-                  trailing: const Icon(Icons.chevron_right),
+                  subtitle: Text(
+                    '${context.t(place.category.label)} · ${const Distance()(widget.center, place.point).round()} m',
+                  ),
+                  trailing: IconButton(
+                    tooltip: context.t('Walking directions'),
+                    icon: const Icon(Icons.directions_walk),
+                    onPressed: () => launchUrl(
+                      Uri.https('www.google.com', '/maps/dir/', {
+                        'api': '1',
+                        'origin':
+                            '${widget.center.latitude},${widget.center.longitude}',
+                        'destination':
+                            '${place.point.latitude},${place.point.longitude}',
+                        'travelmode': 'walking',
+                      }),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                  ),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(

@@ -1,7 +1,7 @@
 # Charge‑R
 
 Elektrikli araç için koşullara göre tahmini menzil, yol rotası, şarj istasyonları
-ve yakındaki mekânlar. Flutter uygulaması; geliştirme sürümü `1.0.0+3`.
+ve yakındaki mekânlar. Yeni harita/rota güncellemesinin kaynak sürümü `1.0.2+8`.
 
 ## Kapsam
 
@@ -9,10 +9,23 @@ ve yakındaki mekânlar. Flutter uygulaması; geliştirme sürümü `1.0.0+3`.
 - Başlangıç bataryası, hız, sıcaklık, sürüş modu, klima yoğunluğu ve varış rezervi.
 - Gerçek yol geometrisi ve şarj sapmaları üzerinden her yol bölümünün kontrolü.
   Yol sağlayıcısı çalışmazsa kuş uçuşu mesafe ile başarılı sonuç üretilmez.
-- Şarj istasyonunun yaklaşık 1 km çevresinde restoran, fast food, kahve ve AVM.
+- Stations ve hesaplanan rota üzerinde şarj istasyonlarıyla birlikte restoran,
+  fast food, kafe, AVM ve eğlence mekanları. Sarı şimşekli istasyon işaretleri,
+  kategoriye göre renkli mekan simgeleri ve numaralı şarj durakları.
+  Birbirine yakın işaretler ekran üzerindeki uzaklığa göre gruplanır; grubun
+  simgeleri ve sayısı görünür, dokununca bütün istasyon/mekanlar listelenir.
+  Yakınlaştırma işaretleri yeniden ayırır. Sade konum/rota düğmelerinin yanındaki
+  menüden alan yenileme ve yakınlaştırma/uzaklaştırma kullanılabilir.
+  Mekanlar istasyonların yaklaşık 1 km çevresinden sorgulanır.
   Haritayı sürüklemek yeni bölgeyi sorgular; kategori düğmeleri mevcut sonuçları filtreler.
   Yakınlık, yaya erişimi garantisi değildir.
 - E‑posta/parola üyeliği, doğrulama, özel araç profili eşitleme ve hesap silme.
+- Profil → Ayarlar: Türkçe/İngilizce/otomatik dil, standart/gece haritası,
+  cihaz konum ayarları ve hesap seçenekleri. Dil ve harita tercihi cihazda saklanır.
+  Otomatik dil, cihaz bölgesi Türkiye ise Türkçe; diğer ülkelerde İngilizcedir.
+  Ülke kodu bulunmayan Türkçe cihaz dili de Türkçe olarak açılır.
+- Rota başlangıcında mevcut konumu hemen seçme ve adres/koordinat olarak görme.
+  Konum izni alınamazsa elle adres girilebilir.
 - Doğrulanmış üyeler için mekân/istasyon başına bir yorum ve 1–5 yıldız puan.
   Düzenleme/silme, şikâyet, kullanıcı engelleme ve destek iletişimi.
 - Türkçe/İngilizce küfür ve hakaret sözlüğü hem uygulamada hem Firestore
@@ -22,6 +35,31 @@ ve yakındaki mekânlar. Flutter uygulaması; geliştirme sürümü `1.0.0+3`.
 Menzil bir tahmindir. Yükselti, trafik, değişen hava, gerçek batarya durumu ve
 canlı istasyon müsaitliği model tarafından doğrulanmaz. Plan, en hızlı rota veya
 araçla uyumlu/müsait şarj cihazı garantisi vermez. Dört sekme, renkler ve varlıklar korunur.
+
+## TestFlight hazırlığı — 1.0.2 (8)
+
+Harita arama/filtre görünümü ve rota tercihleri güncellendi. Yeni kaynak için
+67 Flutter testi ve statik analiz başarılı. TestFlight'a göndermeden önce
+1.0.2 (8) arşivi yeniden oluşturulup güncel kaynak parmak iziyle doğrulanmalıdır.
+İmzalı yükleme, Xcode'da App Store Connect takımına erişebilen bir Apple hesabı
+gerektirir. 1.0.2 (7) daha önce TestFlight'ta görülmüştür; yeni build 8'dir.
+
+Normal macOS Terminal'de devam etmek için:
+
+```sh
+cd /Users/canturhan/CodingSpace/charge_r
+bash scripts/release_testflight.sh
+```
+
+Akış eski/uyuşmayan arşivi reddeder, gerekirse güncel release yapılandırmasıyla
+1.0.2 (8) arşivini oluşturur ve Apple hesabıyla imzalayıp App Store Connect'e
+aktarır. `scripts/verify_testflight_archive.py` sürüm, uygulama kimliği, arm64,
+TR/EN, kaynak kodu ve yapılandırma parmak izlerini kontrol eder. İşlem sonucu
+Git dışındaki `build/testflight/release-manifest.json` dosyasına yazılır.
+Yükleme komutunun başarıyla bitmesi, Apple işleme/testçi erişiminin doğrulandığı
+anlamına gelmez; bunlar App Store Connect > TestFlight'tan kontrol edilmelidir.
+Test notları: `release/testflight_1.0.2-8.txt`. Gizli yapılandırma dosyası Git'e
+alınmaz ve anahtarlar doğrulama çıktısında gösterilmez.
 
 ## Yapılandırma ve çalıştırma
 
@@ -56,10 +94,15 @@ Kapalıyken yerel araç profili/menzil kullanılabilir; canlı üyelik veya yoru
 | Üyelik, özel profil, yorumlar | Firebase Spark | 2026-12-09 tarihli salt okunur kontrolde faturalandırma kapalı, Firestore `eur3` ve e-posta/parola oturumu açık görüldü. |
 
 1.000 kayıtlı kullanıcı ücretsiz kota garantisi oluşturmaz; günlük kullanım ve
-sorgu sayısı belirleyicidir. Mekân sorguları en fazla 20 sonuç, 6 saat önbellek ve
-eşzamanlı istek birleştirme kullanır. Harita hareketleri 1,4 saniye bekletilir;
+sorgu sayısı belirleyicidir. Mekân sorguları en fazla 40 sonuç, 6 saat önbellek ve
+eşzamanlı istek birleştirme kullanır. Aynı mekan sağlayıcısının ağ istekleri en az
+250 ms aralıklarla başlatılır. Harita hareketleri 1 saniye bekletilir;
 500 m üzeri hareket yeni bölgeyi yükler. Kategori değişimi ek istek göndermez.
 Yol, adres ve istasyon sorguları da sınırlı önbellek kullanır.
+Rota görünümü önce seçilen şarj duraklarını, sonra yol geometrisi boyunca dağılan
+istasyonları sorgular; ilk yüklemede en fazla 16 alan kullanılır. Uzun rotalarda
+ek mekanlar haritayı kaydırarak/yakınlaştırarak yüklenir. Rota istasyonları yolun
+5 km koridoruyla sınırlıdır. Bir alan yüklenemezse diğer alanların sonuçları korunur.
 Kota/ağ hataları gösterilir; ücretli sağlayıcıya otomatik geçiş yoktur.
 Rota kredisi yol noktası çiftlerine ve rota uzunluğuna göre artabilir.
 
@@ -80,6 +123,14 @@ npm run check:rules:offline
 npm run test:rules
 flutter build ipa --release --no-codesign --no-pub --dart-define-from-file=config/services.local.json
 ```
+
+2026-12-10 harita/dil güncellemesi: 66 uygulama testi geçti; kod analizi temiz.
+Bu çalışma ortamında standart test çalıştırıcısının yerel soketi engellendiği için
+Flutter 3.44.2'nin `--experimental-faster-testing` seçeneği kullanıldı. Bu sürümün
+deneysel çalıştırıcısı göreli paket kökünü yanlış çözdüğünden yalnızca Git dışında
+kalan `.dart_tool/package_config.json` dosyasında paket kökleri mutlak URI yapıldı.
+Kaynak testler normal `flutter test --no-pub` ile de çalıştırılabilir.
+Görsel kontroller çevrimdışı test döşemeleri kullanır; canlı harita/konum testi değildir.
 
 Ayrı ve açıkça etkinleştirilen canlı kontrol, örnek kamusal konumlarla üç küçük istek yapar:
 

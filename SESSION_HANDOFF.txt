@@ -1,3 +1,172 @@
+Latest map/release update — 2026-12-11 Europe/Istanbul
+Current source is 1.0.2+8. The map now has address search, horizontal white
+category filters, AC/DC controls, double-ring coral/purple station markers and
+category-aware map pins. Route planner users can select drink/food/shopping and
+other needs. RoutePlannerService checks real provider results within 250 m for
+the five closest safe-corridor station candidates, ranks actual category matches,
+and includes matched names/distances and walking directions per stop. Failed or
+missing place queries never fabricate matches. This does not implement favorites,
+cost/fastest/shortest optimization, subscription entitlements, or a new native
+bottom-sheet redesign. Existing account/review/route/map functionality remains.
+
+Validation for this source: Flutter analyze clean; all 67 tests pass, including
+the new cafe-preference station-ranking test. Map widget layout and route discovery
+tests also pass. iOS arm64 archive was NOT rebuilt after these final map edits.
+The earlier verified unsigned 1.0.2 (7) archive is stale for current source.
+Create a fresh 1.0.2 (8) archive before distribution. No App Store credentials
+or upload were attempted during this map/Git backup task.
+
+Earlier TestFlight audit — 2026-12-10 17:22 Europe/Istanbul
+User requested the latest edited Charge-R release on TestFlight. Upload remains
+authorized. This section supersedes the older attempt notes below.
+
+Verified current archive: 1.0.2 (7), com.can.charger, arm64, minimum iOS 15,
+TR/EN. scripts/verify_testflight_archive.py passed against the current source,
+release configuration and native/Flutter executable fingerprints. The archive
+exists at build/ios/archive/Runner.xcarchive and is unsigned pending export.
+The locally retained build/ios/ipa/charge_r.ipa is still OLD 1.0.0 (5).
+
+Ran bash scripts/release_testflight.sh at 17:22. Verification passed; export/upload
+failed with `error: exportArchive Failed to Use Accounts` and
+`App Store Connect access for “GC8Z24R23C” is required`. Xcode cannot load its
+keychain account credentials in this restricted session. security reports zero
+usable identities here, Apple DNS fails, and Safari Apple Events are unavailable.
+Do not infer that signing/account access fails in the user's normal Terminal.
+Plugin discovery found no relevant App Store Connect/TestFlight integration.
+
+Important uncertainty: the pre-existing manifest reported uploaded=true at
+17:13, but the available 17:15 upload log ends at 17:17 waiting for Apple's
+analysis response and contains no upload-success receipt. A prior chat's success
+claim relied only on that manifest flag. The Mac has since restarted and that
+upload process is no longer available. No matching Apple notification was found
+through the connected Gmail account. Previous upload completion is UNCONFIRMED,
+not proven failed. Check App Store Connect > Charge-R > TestFlight for 1.0.2 (7)
+before retrying; do not duplicate a build already present there.
+
+Prior logs and manifests were preserved under
+build/testflight/attempts/20261210-172158. The latest account-access failure is
+in build/testflight/testflight-upload.log. Ignored manifest/status now distinguish
+the unconfirmed previous upload claim from the failed latest attempt.
+Continue from normal macOS Terminal with bash scripts/release_testflight.sh if
+the build is absent from App Store Connect and the Xcode account/team is available.
+No app source, version, backend, signing settings, commit or push was changed.
+
+Earlier TestFlight release attempt — 2026-12-10 (superseded above)
+User explicitly authorized publishing this update to TestFlight and then asked
+for another retry. Publication remains authorized; do not ask again.
+
+Current source version: 1.0.2+7; bundle com.can.charger; Apple team GC8Z24R23C.
+Release config is still ignored config/services.release.local.json, mode 0600,
+with Geoapify configured, backendEnabled=true and no emulator. Generated release
+Dart defines were checked without printing their values: Geoapify matches the
+release file, backend=true, build 1.0.2 (7).
+
+Actual result: NOT UPLOADED. No new native archive or IPA was produced.
+- Initial signed flutter build ipa and the user-requested retry both fail before
+  native compilation with Xcode error 66. xcodebuild -list reports that an existing
+  valid workspace (and a freshly generated diagnostic workspace) is not a workspace
+  file in this environment. Direct .xcodeproj reads work.
+- Direct Pods project compilation was also attempted with local caches, but
+  Xcode's build session still tries a relative org.llvm.clang module session path
+  and fails to write it. Native dependency/source files were not changed to force
+  the build through. No app source compile errors were observed.
+- security find-identity -p codesigning reports 0 usable identities IN THIS SESSION.
+  This does not prove the user's normal macOS/Xcode session lacks certificates.
+- App Store Connect API DNS resolution fails in this environment.
+- Xcode/Safari Apple Events service connections are unavailable here.
+- Production Firestore inspection again reports expired CLI credentials in this
+  environment. Do not infer that the user's earlier successful deployment failed.
+  No production Firebase settings, rules or data were changed.
+
+Preserved artifacts (NOT this update): original archive 1.0.1 (6), old IPA 1.0.0 (5).
+APFS copies are in build/ios/previous-before-map-release-20261210.
+The verifier explicitly rejected the old archive as stale; it was not uploaded.
+
+Prepared concrete continuation for the user's normal Terminal:
+  cd /Users/canturhan/CodingSpace/charge_r
+  bash scripts/release_testflight.sh
+The script checks the archive fingerprint, builds the current release if needed,
+then xcodebuild -exportArchive signs/uploads using the existing Xcode account.
+It uses ios/ExportOptions-TestFlight.plist (app-store-connect, destination upload,
+automatic signing, preserve build number). It does not submit a public App Store
+release or invite new testers. It records a successful upload command separately
+from unverified TestFlight processing/availability.
+Verifier: scripts/verify_testflight_archive.py; syntax checks passed for both
+scripts, and a real negative check confirmed that the stale archive is rejected.
+TR/EN What to Test copy: release/testflight_1.0.2-7.txt.
+
+All runtime code remains the previously tested update (66 tests, clean analysis).
+Only version/release tooling/docs changed for this attempt. No commit or push.
+Private diagnostic logs are /tmp/charge-r-testflight-*.log. Never print raw Dart
+configuration lines or provider keys. Current attempt report is in ignored
+build/testflight/attempt-status.json.
+
+Earlier implementation and backend history follows:
+--------------------------------------------------------------------------
+
+Charge-R update — 2026-12-10: map UI and application language
+Workspace: /Users/canturhan/CodingSpace/charge_r; pubspec version 1.0.1+6.
+
+Latest user request implemented in source:
+- One Stations map, with charging stations and restaurants/cafes/fast food/malls/
+  entertainment together. Existing OCM source remains only a data attribution.
+- Brand yellow charging pins, numbered planned stops, category-specific markers,
+  floating filters/controls, place detail cards, cyan road geometry and endpoints.
+- Follow-up visual quality refinement: pixel-distance grouping prevents marker
+  piles. Mixed groups show charging/category icons and a count; tapping opens a
+  selectable station/place list. Zoom recomputes the layout. Groups retain an
+  actual point (prefer a charger), have a bounded radius, and cannot swallow a
+  long chain into one city-wide cluster. Header/controls are more compact.
+- Route discovery prioritizes charging stops, then stations distributed along the
+  road. At most 16 initial nearby-place areas; more load as the map is explored.
+  Loaded route stations/places survive selection and map panning. Road stations
+  are filtered to a 5 km corridor and places to 1 km of a known station.
+- Profile has a Settings button. Settings contains language, map appearance,
+  device location settings and the existing account panel/options.
+- Application-wide Turkish/English, persistent language override, automatic
+  default from device region (TR => Turkish; other countries => English;
+  language-only tr => Turkish). Flutter Material/Cupertino are localized too.
+- Current location is acquired when selected as the route origin and displayed
+  immediately as coordinates, then as a reverse-geocoded address if available.
+  Manual entry remains usable when location fails; stale location replies do
+  not overwrite a newly entered start address.
+- Nearby Places API includes entertainment and returns up to 40 results.
+  Shared provider starts requests at least 250 ms apart; existing cache/request
+  coalescing remain. No paid service or automatic paid fallback was introduced.
+
+Validation:
+- 66 Flutter tests pass, including grouping/zoom/collocated identities,
+  persistence/language switching, current
+  location/races/denial, route place categories, discovery failure isolation,
+  actual station selection, panning and 320 px / 2x text layouts.
+- Four additional offline visual captures were rendered and inspected, including
+  normal/large route maps, the selectable marker group and Turkish Settings;
+  capture checks pass. Images are
+  in ignored build/validation. They use blank local tiles, not live map data.
+- Flutter debug asset/kernel bundle for iOS built successfully. This is NOT a new
+  native Xcode archive, signed IPA, device install, or App Store upload.
+- iOS Info.plist includes en/tr and passes plutil validation.
+- No live provider/API/GPS check in this session: network DNS is restricted.
+  Actual map tiles, real device location permissions and release behavior still
+  require a device smoke test. Older live backend/release notes below remain
+  relevant; backend configuration and production rules were not changed here.
+
+Environment notes:
+- System Flutter cache at /opt/homebrew/share/flutter is not writable here.
+  An APFS clone of the existing Flutter 3.44.2 SDK was made under
+  /Users/canturhan/CodingSpace/.toolchains/flutter-charge-r, without changing the
+  system SDK. Use that binary for checks inside this restricted environment.
+- Standard flutter test cannot bind its loopback socket here. The SDK's supported
+  --experimental-faster-testing mode runs the same tests without a server socket.
+  Its package-root bug was handled only in ignored .dart_tool/package_config.json
+  by converting relative package roots to absolute URIs. Normal Terminal can use
+  flutter test --no-pub normally after flutter pub get.
+- All source edits are uncommitted in the existing main checkout. No commit,
+  push, backend deployment, archive replacement or store submission was made.
+
+Previous backend and release history follows:
+--------------------------------------------------------------------------
+
 Charge-R working session — 2026-12-09
 Workspace: /Users/canturhan/CodingSpace/charge_r
 Version 1.0.0+3; bundle com.can.charger; Apple team GC8Z24R23C; Firebase charge-r.

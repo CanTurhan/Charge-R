@@ -23,6 +23,8 @@ class OcmStation {
   final LatLng point;
   final List<String> connectors;
   final double? maximumPowerKw;
+  final String? operatorName;
+  final String? address;
 
   OcmStation({
     required this.id,
@@ -30,7 +32,19 @@ class OcmStation {
     required this.point,
     this.connectors = const [],
     this.maximumPowerKw,
+    this.operatorName,
+    this.address,
   });
+  bool get isDc =>
+      (maximumPowerKw ?? 0) >= 50 ||
+      connectors.any(
+        (c) =>
+            c.toLowerCase().contains('ccs') ||
+            c.toLowerCase().contains('chademo'),
+      );
+  bool get hasChargingTypeData => maximumPowerKw != null || connectors.isNotEmpty;
+  bool get isAc => hasChargingTypeData && !isDc;
+  String get chargingType => isDc ? 'DC' : isAc ? 'AC' : 'EV';
 
   factory OcmStation.fromJson(Map<String, dynamic> json) {
     final addr = json['AddressInfo'];
@@ -66,6 +80,12 @@ class OcmStation {
           .toSet()
           .toList(),
       maximumPowerKw: powers.isEmpty ? null : powers.last,
+      operatorName: json['OperatorInfo']?['Title'] as String?,
+      address: [
+        addr?['AddressLine1'],
+        addr?['Town'],
+        addr?['Postcode'],
+      ].whereType<String>().where((s) => s.isNotEmpty).join(', '),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 
 class RoadRoute {
@@ -25,6 +26,29 @@ class RoadRoute {
   final double distanceKm, durationSeconds;
   final List<LatLng> points;
   final List<double> legDistancesKm;
+
+  /// Distance to the road segments, rather than to sparsely spaced vertices.
+  double distanceToMeters(LatLng point) {
+    const metresPerDegree = 111195.0;
+    final longitudeScale = math.cos(point.latitude * math.pi / 180);
+    double x(LatLng p) =>
+        ((p.longitude - point.longitude + 540) % 360 - 180) *
+        metresPerDegree *
+        longitudeScale;
+    double y(LatLng p) => (p.latitude - point.latitude) * metresPerDegree;
+    var nearest = double.infinity;
+    for (var i = 1; i < points.length; i++) {
+      final ax = x(points[i - 1]), ay = y(points[i - 1]);
+      final dx = x(points[i]) - ax, dy = y(points[i]) - ay;
+      final lengthSquared = dx * dx + dy * dy;
+      final t = lengthSquared == 0
+          ? 0.0
+          : (-(ax * dx + ay * dy) / lengthSquared).clamp(0.0, 1.0);
+      final px = ax + t * dx, py = ay + t * dy;
+      nearest = math.min(nearest, math.sqrt(px * px + py * py));
+    }
+    return nearest;
+  }
 
   LatLng pointAtFraction(double fraction) {
     final t = fraction.clamp(0.0, 1.0);

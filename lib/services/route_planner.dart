@@ -1,10 +1,12 @@
 import 'dart:math';
 import 'package:latlong2/latlong.dart';
 import '../models/journey_conditions.dart';
+import '../models/map_place.dart';
 import '../models/road_route.dart';
 import '../models/user_vehicle_profile.dart';
 import 'directions_service.dart';
 import 'open_charge_map_service.dart';
+import 'nearby_places_service.dart';
 
 class PlannedStop {
   const PlannedStop({
@@ -12,11 +14,15 @@ class PlannedStop {
     required this.arrivalPercent,
     required this.departPercent,
     required this.legDistanceKm,
+    this.nearbyPlaces = const [],
+    this.matchedPreferences = const {},
   });
   final OcmStation station;
   final double arrivalPercent;
   final int departPercent;
   final double legDistanceKm;
+  final List<MapPlace> nearbyPlaces;
+  final Set<PlaceCategory> matchedPreferences;
 }
 
 class RoutePlanResult {
@@ -49,10 +55,13 @@ class RoutePlannerService {
   RoutePlannerService({
     RoadRouteProvider? directions,
     ChargingStationProvider? stations,
+    NearbyPlacesProvider? places,
   }) : _directions = directions ?? DirectionsService(),
-       _stations = stations ?? OpenChargeMapProvider();
+       _stations = stations ?? OpenChargeMapProvider(),
+       _places = places ?? NearbyPlacesService.shared;
   final RoadRouteProvider _directions;
   final ChargingStationProvider _stations;
+  final NearbyPlacesProvider _places;
 
   Future<RoutePlanResult> plan({
     required LatLng start,
@@ -60,6 +69,7 @@ class RoutePlannerService {
     required int stopsRequested,
     required UserVehicleProfile profile,
     required JourneyConditions conditions,
+    Set<PlaceCategory> preferredPlaces = const {},
   }) async {
     if (stopsRequested < 0 || stopsRequested > 8) {
       throw ArgumentError('Choose 0–8 charging stops.');
@@ -116,6 +126,7 @@ class RoutePlannerService {
       return result(true, null, stations: discovered.values.toList());
     }
     final chosen = <OcmStation>[];
+    final stopPlaces = <int, List<MapPlace>>{};
     final firstWeight = max(0.01, conditions.currentChargePercent - reserve);
     final laterWeight = 100 - reserve;
     final totalWeight = firstWeight + laterWeight * stopsRequested;
@@ -147,7 +158,32 @@ class RoutePlannerService {
         (a, b) =>
             distance(sample, a.point).compareTo(distance(sample, b.point)),
       );
-      chosen.add(candidates.first);
+      var selected = candidates.first;
+      var selectedPlaces = <MapPlace>[];
+      var bestScore = -1;
+      if (preferredPlaces.isNotEmpty) {
+        for (final candidate in candidates.take(5)) {
+          try {
+            final nearby = await _places.nearby(
+              candidate.point,
+              radiusMeters: 250,
+            );
+            final matching = nearby
+                .where((place) => preferredPlaces.contains(place.category))
+                .toList();
+            final score = matching.map((p) => p.category).toSet().length;
+            if (score > bestScore) {
+              bestScore = score;
+              selected = candidate;
+              selectedPlaces = nearby;
+            }
+          } catch (_) {
+            // A failed business lookup never invents a match or blocks a safe charger.
+          }
+        }
+      }
+      chosen.add(selected);
+      stopPlaces[selected.id] = selectedPlaces;
     }
     // Road legs through the actual stations include access roads and detours.
     final routed = await _directions.route([
@@ -190,6 +226,13 @@ class RoutePlannerService {
             arrivalPercent: arrival,
             departPercent: departure,
             legDistanceKm: km,
+            nearbyPlaces: List.unmodifiable(
+              stopPlaces[chosen[leg].id] ?? const [],
+            ),
+            matchedPreferences: (stopPlaces[chosen[leg].id] ?? const [])
+                .map((p) => p.category)
+                .where(preferredPlaces.contains)
+                .toSet(),
           ),
         );
         charge = departure.toDouble();

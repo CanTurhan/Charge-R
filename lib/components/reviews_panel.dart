@@ -1,3 +1,4 @@
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import '../models/place_review.dart';
 import '../pages/account_view.dart';
@@ -25,8 +26,7 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
   bool _busy = false;
   String? _editingReviewId;
   String? _error, _accountId;
-  bool get _turkish =>
-      WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'tr';
+  bool get _turkish => AppLocalizations.of(context).isTurkish;
   @override
   void initState() {
     super.initState();
@@ -126,7 +126,9 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
       }
       if (action == 'block') {
         await _repository.block(review.authorId, review.displayName);
-        if (mounted) _message('Reviewer blocked. Their reviews are hidden.');
+        if (mounted) {
+          _message(context.t('Reviewer blocked. Their reviews are hidden.'));
+        }
       } else if (action == 'delete') {
         final confirmed = await showDialog<bool>(
           context: context,
@@ -140,11 +142,11 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(_turkish ? 'Vazgeç' : 'Cancel'),
+                child: Text(_turkish ? 'Vazgeç' : context.t('Cancel')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(_turkish ? 'Sil' : 'Delete'),
+                child: Text(_turkish ? 'Sil' : context.t('Delete')),
               ),
             ],
           ),
@@ -180,11 +182,13 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
         });
       } else {
         await _repository.report(widget.placeId, review.authorId, action);
-        if (mounted) _message('Report received. Thank you.');
+        if (mounted) _message(context.t('Report received. Thank you.'));
       }
     } catch (_) {
       if (mounted) {
-        _message('The action could not be completed. Please try again.');
+        _message(
+          context.t('The action could not be completed. Please try again.'),
+        );
       }
     }
   }
@@ -193,10 +197,10 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('Charge-R community reviews', style: AppTextStyles.title),
+      Text(context.t('Charge-R community reviews'), style: AppTextStyles.title),
       const SizedBox(height: 8),
       if (!_repository.available)
-        const Text('Community reviews are currently unavailable.')
+        Text(context.t('Community reviews are currently unavailable.'))
       else ...[
         FutureBuilder<ReviewSummary>(
           future: _summary,
@@ -205,14 +209,17 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
             if (result == null) {
               return Text(
                 snapshot.hasError
-                    ? 'Rating summary could not be loaded.'
-                    : 'Loading ratings…',
+                    ? context.t('Rating summary could not be loaded.')
+                    : context.t('Loading ratings…'),
               );
             }
             return Text(
               result.count == 0
-                  ? 'No ratings yet.'
-                  : '${result.average!.toStringAsFixed(1)} / 5 · ${result.count} rating(s)',
+                  ? context.t('No ratings yet.')
+                  : context.t('{average} / 5 · {count} rating(s)', {
+                      'average': result.average!.toStringAsFixed(1),
+                      'count': result.count,
+                    }),
             );
           },
         ),
@@ -223,8 +230,10 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
             stream: _reviews,
             builder: (context, snapshot) {
               if (snapshot.hasError || blocked.hasError) {
-                return const Text(
-                  'Reviews could not be loaded. Please try again later.',
+                return Text(
+                  context.t(
+                    'Reviews could not be loaded. Please try again later.',
+                  ),
                 );
               }
               if (!snapshot.hasData) return const LinearProgressIndicator();
@@ -232,9 +241,9 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
                   .where((r) => !(blocked.data ?? {}).contains(r.authorId))
                   .toList();
               if (reviews.isEmpty) {
-                return const Padding(
+                return Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('No visible reviews yet.'),
+                  child: Text(context.t('No visible reviews yet.')),
                 );
               }
               return Column(
@@ -267,18 +276,20 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
                                   ),
                                 ),
                               ]
-                            : const [
+                            : [
                                 PopupMenuItem(
                                   value: 'offensive',
-                                  child: Text('Report offensive content'),
+                                  child: Text(
+                                    context.t('Report offensive content'),
+                                  ),
                                 ),
                                 PopupMenuItem(
                                   value: 'spam',
-                                  child: Text('Report spam'),
+                                  child: Text(context.t('Report spam')),
                                 ),
                                 PopupMenuItem(
                                   value: 'block',
-                                  child: Text('Block reviewer'),
+                                  child: Text(context.t('Block reviewer')),
                                 ),
                               ],
                       ),
@@ -303,7 +314,7 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
             for (var star = 1; star <= 5; star++)
               Flexible(
                 child: IconButton(
-                  tooltip: '$star stars',
+                  tooltip: context.t('{count} stars', {'count': star}),
                   onPressed: _busy
                       ? null
                       : () => setState(() => _rating = star),
@@ -324,12 +335,13 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
                 : 'Review in Turkish or English',
           ),
         ),
-        if (_error != null) Text(_error!, style: AppTextStyles.caption),
+        if (_error != null)
+          Text(context.t(_error!), style: AppTextStyles.caption),
         ElevatedButton(
           onPressed: _busy ? null : _submit,
           child: Text(
             _busy
-                ? (_turkish ? 'Kaydediliyor…' : 'Saving…')
+                ? (_turkish ? 'Kaydediliyor…' : context.t('Saving…'))
                 : _editingReviewId == null
                 ? (_turkish ? 'Yorumu yayınla' : 'Publish review')
                 : (_turkish ? 'Değişiklikleri kaydet' : 'Save changes'),
@@ -348,7 +360,7 @@ class _ReviewsPanelState extends State<ReviewsPanel> {
           ),
         TextButton(
           onPressed: () => showCommunityGuidelines(context),
-          child: const Text('Review guidelines & support'),
+          child: Text(context.t('Review guidelines & support')),
         ),
       ],
     ],

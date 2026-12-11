@@ -1,3 +1,4 @@
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 import 'stations_view.dart';
@@ -17,7 +18,7 @@ class _AppPageViewState extends State<AppPageView> {
   final PageController _controller = PageController();
   int _index = 0;
 
-  // 🔴 SIRA: Stations, Calculate, Questions, Profile
+  // Stations, range calculator, route planner, and vehicle profile.
   void _select(int index) {
     setState(() => _index = index);
     _controller.jumpToPage(index);
@@ -49,17 +50,23 @@ class _AppPageViewState extends State<AppPageView> {
         unselectedItemColor: Colors.white70,
         currentIndex: _index,
         onTap: _select,
-        items: const [
+        items: [
           BottomNavigationBarItem(
-            icon: Icon(Icons.ev_station),
-            label: "Stations",
+            icon: Icon(Icons.ev_station_outlined),
+            label: context.t("Stations"),
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.bolt), label: "Calculate"),
           BottomNavigationBarItem(
-            icon: Icon(Icons.help_outline),
-            label: "Route",
+            icon: Icon(Icons.bolt_rounded),
+            label: context.t("Calculate"),
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.route_rounded),
+            label: context.t("Route"),
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline_rounded),
+            label: context.t("Profile"),
+          ),
         ],
       ),
     );

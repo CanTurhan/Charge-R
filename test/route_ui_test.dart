@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:charge_r/models/journey_conditions.dart';
+import 'package:charge_r/models/map_place.dart';
 import 'package:charge_r/models/user_vehicle_profile.dart';
 import 'package:charge_r/models/vehicle_model.dart';
 import 'package:charge_r/pages/route_planner_view.dart';
@@ -11,6 +13,8 @@ import 'package:charge_r/services/service_configuration.dart';
 
 class RecordingGeocoder extends GeocodingService {
   final requests = <String>[];
+  @override
+  Future<String?> reverseGeocode(LatLng point) async => 'Kadıköy, İstanbul';
   @override
   Future<List<PlaceSuggestion>> searchSuggestions(
     String query, {
@@ -36,6 +40,7 @@ class RecordingPlanner extends RoutePlannerService {
     required int stopsRequested,
     required UserVehicleProfile profile,
     required JourneyConditions conditions,
+    Set<PlaceCategory> preferredPlaces = const {},
   }) async {
     receivedStart = start;
     receivedProfile = profile;
@@ -45,6 +50,92 @@ class RecordingPlanner extends RoutePlannerService {
 }
 
 void main() {
+  testWidgets(
+    'current location is resolved immediately and shows the start address',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RoutePlannerView(
+              loadProfile: () async => null,
+              geocoder: RecordingGeocoder(),
+              locate: () async => LatLng(40.99, 29.03),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('use-current-start')));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(
+        find.byKey(const Key('route-start')),
+      );
+      expect(field.controller!.text, 'Kadıköy, İstanbul');
+      expect(find.byKey(const Key('current-start-location')), findsOneWidget);
+      expect(find.text('40.99000, 29.03000'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'a late location response cannot replace a manually entered start',
+    (tester) async {
+      final location = Completer<LatLng>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RoutePlannerView(
+              loadProfile: () async => null,
+              geocoder: RecordingGeocoder(),
+              locate: () => location.future,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('use-current-start')));
+      await tester.pump();
+      await tester.enterText(find.byKey(const Key('route-start')), 'Ankara');
+      location.complete(LatLng(40.99, 29.03));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('route-start')))
+            .controller!
+            .text,
+        'Ankara',
+      );
+      expect(find.byKey(const Key('current-start-location')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('location denial leaves manual start entry available', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RoutePlannerView(
+            loadProfile: () async => null,
+            locate: () async => throw StateError('Permission denied'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('use-current-start')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('route-start')), 'Ankara');
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('route-start')))
+          .controller!
+          .text,
+      'Ankara',
+    );
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'missing saved vehicle disables planning and offers the Profile tab',
     (tester) async {
