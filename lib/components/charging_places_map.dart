@@ -11,6 +11,7 @@ import '../services/app_settings.dart';
 import '../services/geocoding_service.dart';
 import '../services/map_discovery_service.dart';
 import '../services/nearby_places_service.dart';
+import '../services/service_configuration.dart';
 import '../services/open_charge_map_service.dart';
 import '../theme/colors.dart';
 import '../utils/map_marker_layout.dart';
@@ -762,8 +763,13 @@ class _ChargingPlacesMapState extends State<ChargingPlacesMap> {
                           ),
                     child: TileLayer(
                       tileProvider: widget.tileProvider,
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      // Geoapify's OSM Bright tiles have clearer road hierarchy,
+                      // building footprints and POI labels than the raw OSM
+                      // standard layer. Keep OSM as a no-key fallback so maps
+                      // still render in local/dev builds without API secrets.
+                      urlTemplate: ServiceConfiguration.geoapifyKey.isEmpty
+                          ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+                          : 'https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=${ServiceConfiguration.geoapifyKey}',
                       userAgentPackageName: 'com.can.charger',
                     ),
                   ),

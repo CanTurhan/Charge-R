@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../services/service_configuration.dart';
 
 class DataAttribution extends StatelessWidget {
   const DataAttribution({super.key});
@@ -10,10 +11,13 @@ class DataAttribution extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          for (final entry in const {
+          for (final entry in {
             '© OpenStreetMap contributors':
                 'https://www.openstreetmap.org/copyright',
-            'Powered by Geoapify': 'https://www.geoapify.com/',
+            if (ServiceConfiguration.geoapifyKey.isNotEmpty) ...{
+              '© OpenMapTiles': 'https://openmaptiles.org/credits/',
+              'Powered by Geoapify': 'https://www.geoapify.com/',
+            },
             'Open Charge Map': 'https://openchargemap.org/',
           }.entries)
             TextButton(
